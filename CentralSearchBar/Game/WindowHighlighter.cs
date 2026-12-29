@@ -8,10 +8,13 @@ using FFXIVClientStructs.Interop;
 
 namespace CentralSearchBar.Game;
 
-/// <summary>Dims the slots that do not match in every open bag window, and lights the tabs that hold a match.</summary>
+/// <summary>Dims the slots that do not match in every open bag window, and the tabs without a match.</summary>
 internal sealed unsafe class WindowHighlighter(GameWindows windows)
 {
-    private static readonly Rgb Dimmed = Rgb.Grey(20), Lit = Rgb.Grey(250);
+    private static readonly Rgb Dimmed = Rgb.Grey(20), DimmedTab = Rgb.Grey(40);
+
+    /// <summary>The item in a gear slot of the character window. The slot's other nodes are its condition gauge.</summary>
+    private const uint GearItemNodeId = 5;
 
     private readonly NodeTint tint = new();
 
@@ -80,7 +83,8 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows)
     {
         foreach (var (nodeId, slot) in window.Equipment)
         {
-            var node = addon->GetNodeById(nodeId);
+            var gear = addon->GetComponentByNodeId(nodeId);
+            var node = gear == null ? null : gear->UldManager.SearchNodeById(GearItemNodeId);
             if (node == null) continue;
 
             var dim = matches is not null && node->IsVisible() && !IsMatch(SortedContainers.WornItemAt(slot), matches);
@@ -97,7 +101,7 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows)
             var node = addon->UldManager.NodeList[tab.NodeIndex];
             if (node == null) continue;
 
-            tint.Set(node, matches is not null && HoldsAny(tab.Slots, matches) ? Lit : null);
+            tint.Set(node, matches is not null && !HoldsAny(tab.Slots, matches) ? DimmedTab : null);
         }
     }
 

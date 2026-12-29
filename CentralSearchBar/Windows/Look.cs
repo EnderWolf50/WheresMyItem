@@ -25,7 +25,6 @@ internal sealed class Look(UiTextures textures)
     public static readonly uint Name = Colour(0xEEEEEE);
     public static readonly uint Place = Colour(0xC5C5C5);
     public static readonly uint Note = Colour(0xB5B5B5);
-    public static readonly uint Button = Colour(0xBBBBBB);
     public static readonly uint LinkUnderline = Colour(0x998A5C);
     public static readonly uint LinkHover = Colour(0xC8B668, 0.33f);
     public static readonly uint Outline = Colour(0xC8B668);

@@ -10,7 +10,6 @@ namespace CentralSearchBar.Windows;
 internal sealed class SearchWindow(SearchSession session, SearchPlacement placement, ResultList results, Look look)
 {
     private const int MaxTextBytes = 200;
-    private const string ClearLabel = "清除";
 
     private bool focusRequested;
     private bool selectAll;
@@ -53,32 +52,11 @@ internal sealed class SearchWindow(SearchSession session, SearchPlacement placem
         {
             isBoxHovered = PanelWindow.IsHovered;
             var position = ImGui.GetWindowPos();
-            var size = box.Size;
-            look.DrawInput(position, position + size, isTyping);
-
-            var hasText = session.Text.Length > 0;
-            var labelSize = ImGui.CalcTextSize(ClearLabel) * Look.SmallTextShare;
-            var labelRoom = hasText ? labelSize.X + Look.InputPadding * Scale : 0;
-            DrawInput(position, size - new Vector2(labelRoom, 0));
-
-            if (hasText) DrawClearLabel(position + new Vector2(size.X - labelRoom, (size.Y - labelSize.Y) / 2), labelSize);
+            look.DrawInput(position, position + box.Size, isTyping);
+            DrawInput(position, box.Size);
         }
 
         ImGui.End();
-    }
-
-    private void DrawClearLabel(Vector2 position, Vector2 size)
-    {
-        ImGui.SetCursorScreenPos(position);
-        if (ImGui.InvisibleButton("clear", size))
-        {
-            session.Enter(string.Empty);
-            FocusInput();
-        }
-
-        var isHovered = ImGui.IsItemHovered();
-        if (isHovered) ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
-        Look.Text(ClearLabel, position, Look.SmallText, isHovered ? Look.White : Look.Button);
     }
 
     private void DrawInput(Vector2 position, Vector2 size)

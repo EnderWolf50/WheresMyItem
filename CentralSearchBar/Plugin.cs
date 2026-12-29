@@ -35,7 +35,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly RetainerNames retainerNames;
     private readonly PendingOpen pendingOpen = new();
     private readonly SearchHotkeys hotkeys = new();
-    private readonly OutsideClick outsideClick = new();
+    private readonly AutoClose autoClose = new();
     private readonly Keyboard keyboard = new();
 
     private TimeSpan retainerNamesDueAt;
@@ -151,7 +151,7 @@ public sealed class Plugin : IDalamudPlugin
                 break;
         }
 
-        if (outsideClick.Closes(keys.LeftButton, box, window.IsHovered, gameWindows.AnyShown)) session.Close();
+        if (autoClose.Closes(keys.LeftButton, box, window.IsHovered, gameWindows.AnyShown)) session.Close();
     }
 
     private void RememberRetainerNames(TimeSpan now)

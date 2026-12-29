@@ -2,7 +2,7 @@
 
 按 Ctrl+F 開啟搜尋列的 Dalamud plugin，目標是台服（遊戲 7.3、Dalamud API 13）。
 
-輸入道具名稱（一個字就夠），所有開著的背包、兵裝庫、陸行鳥鞍囊、僱員與角色視窗會同時調暗不符合的格子，並點亮有符合道具的分頁。旁邊的清單列出你持有的符合道具：總數，以及各放在哪裡、每處有多少。
+輸入道具名稱（一個字就夠），所有開著的背包、兵裝庫、陸行鳥鞍囊、僱員與角色視窗會同時調暗不符合的格子，並調暗沒有符合道具的分頁。旁邊的清單列出你持有的符合道具：總數，以及各放在哪裡、每處有多少。
 
 ## 使用方式
 
@@ -10,7 +10,7 @@
 - 搜尋列開著、但游標不在裡面時，Ctrl+F 把游標移回去；游標在裡面時，Ctrl+F 關閉搜尋列。
 - **Esc** 關閉搜尋列。關閉、清空文字或登出後，所有視窗恢復原本的顏色。
 - **Enter** 離開輸入框但保留搜尋結果，可以一邊看著標示一邊操作遊戲。
-- 輸入框右側的「清除」清空文字。
+- 最後一個會標示的視窗關閉時，搜尋列也跟著關閉。
 - 沒有開著任何會標示的視窗時，在搜尋列和清單以外的地方按左鍵也會關閉搜尋列。
 - 清單裡有底線的位置可以點，會開啟那個視窗並切到對應的分頁：背包、兵裝庫、鞍囊、水晶與裝備中。僱員、收藏櫃等只能在特定地點開啟的，不能點。
 - 遊戲自己的輸入框（聊天、市場搜尋等）正在輸入時，Ctrl+F 不作用。
@@ -40,4 +40,4 @@ Inventory Search Bar，以及 VanillaPlus 的各種搜尋列，也會改變同�
 
 介面的外框、輸入框與圖示框是遊戲自己的貼圖，執行時從你的客戶端讀取，不包含在插件裡。讀不到時改用單色方塊。
 
-搜尋時調暗格子、點亮分頁的構想，以及各視窗的格子、分頁節點位置，來自 [Inventory Search Bar](https://github.com/Tischel/InventorySearchBar)（Tischel）和 [VanillaPlus](https://github.com/MidoriKami/VanillaPlus)（MidoriKami）。程式碼是重新寫的，以 AGPL-3.0 授權，見 `LICENSE`。
+搜尋時調暗格子、標示分頁的構想，以及各視窗的格子、分頁節點位置，來自 [Inventory Search Bar](https://github.com/Tischel/InventorySearchBar)（Tischel）和 [VanillaPlus](https://github.com/MidoriKami/VanillaPlus)（MidoriKami）。程式碼是重新寫的，以 AGPL-3.0 授權，見 `LICENSE`。
