@@ -103,7 +103,12 @@ internal sealed unsafe class WindowHighlighter(IGameGui gameGui)
         return item != null && matches.Contains(item->ItemId);
     }
 
-    private AtkUnitBase* FindAddon(string name) => (AtkUnitBase*)gameGui.GetAddonByName(name).Address;
+    /// <summary>The addon, or null while it does not exist or is still loading its nodes.</summary>
+    private AtkUnitBase* FindAddon(string name)
+    {
+        var addon = (AtkUnitBase*)gameGui.GetAddonByName(name).Address;
+        return addon != null && addon->IsReady ? addon : null;
+    }
 
     private static int TabIndexOf(string window, AtkUnitBase* addon) => window switch
     {
