@@ -26,9 +26,13 @@ public sealed class Plugin : IDalamudPlugin
 
     private readonly SearchSession session;
     private readonly SearchWindow window;
+    private readonly GameWindows gameWindows;
     private readonly WindowHighlighter highlighter;
+    private readonly WindowOpener opener;
     private readonly RetainerNames retainerNames;
+    private readonly PendingOpen pendingOpen = new();
     private readonly SearchHotkeys hotkeys = new();
+    private readonly OutsideClick outsideClick = new();
     private readonly Keyboard keyboard = new();
 
     private TimeSpan retainerNamesDueAt;
@@ -51,8 +55,10 @@ public sealed class Plugin : IDalamudPlugin
                       new AllaganToolsSource(pluginInterface, log).TakeSnapshot,
                       new ConflictingPlugins(pluginInterface).FindNotice);
         retainerNames = new(pluginInterface.GetPluginConfig() as Configuration ?? new Configuration(), pluginInterface);
-        window = new(session, new ResultList(session, retainerNames, new ItemIcons(data, textures)));
-        highlighter = new(gameGui);
+        window = new(session, new ResultList(session, pendingOpen, retainerNames, new ItemIcons(data, textures)));
+        gameWindows = new(gameGui);
+        highlighter = new(gameWindows);
+        opener = new(pendingOpen, gameWindows);
 
         framework.Update += OnUpdate;
         clientState.Logout += OnLogout;
@@ -83,7 +89,8 @@ public sealed class Plugin : IDalamudPlugin
             var now = TimeSpan.FromMilliseconds(Environment.TickCount64);
             if (clientState.IsLoggedIn)
             {
-                HandleKeys();
+                HandleInput();
+                opener.Update(now);
                 RememberRetainerNames(now);
             }
 
@@ -95,14 +102,17 @@ public sealed class Plugin : IDalamudPlugin
             if (!failureLogged) log.Error(exception, "The search failed and was closed");
             failureLogged = true;
             session.Close();
+            pendingOpen.Cancel();
             RestoreWindows();
         }
     }
 
-    private void HandleKeys()
+    private void HandleInput()
     {
+        var keys = keyboard.Read();
+        var box = window.TakeBoxState();
         var typingElsewhere = Keyboard.IsGameTextInputActive() || ImGui.GetIO().WantTextInput;
-        var decision = hotkeys.Update(keyboard.Read(), window.TakeBoxState(), typingElsewhere);
+        var decision = hotkeys.Update(keys, box, typingElsewhere);
 
         if (decision.SwallowF) keyState[VirtualKey.F] = false;
         if (decision.SwallowEscape) keyState[VirtualKey.ESCAPE] = false;
@@ -116,6 +126,8 @@ public sealed class Plugin : IDalamudPlugin
                 session.Close();
                 break;
         }
+
+        if (outsideClick.Closes(keys.LeftButton, box, window.IsHovered, gameWindows.AnyShown)) session.Close();
     }
 
     private void RememberRetainerNames(TimeSpan now)
@@ -139,7 +151,11 @@ public sealed class Plugin : IDalamudPlugin
         else FocusSearch();
     }
 
-    private void OnLogout(int type, int code) => session.Close();
+    private void OnLogout(int type, int code)
+    {
+        session.Close();
+        pendingOpen.Cancel();
+    }
 
     private void RestoreWindows()
     {

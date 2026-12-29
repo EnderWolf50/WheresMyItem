@@ -18,7 +18,7 @@ public enum SearchCommand
     Close,
 }
 
-public readonly record struct KeySample(bool F, bool Escape, bool Ctrl, bool Alt, bool Shift);
+public readonly record struct KeySample(bool F, bool Escape, bool Ctrl, bool Alt, bool Shift, bool LeftButton = false);
 
 /// <param name="SwallowF">Keep F from the game this frame.</param>
 /// <param name="SwallowEscape">Keep Escape from the game this frame.</param>

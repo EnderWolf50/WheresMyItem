@@ -6,7 +6,10 @@ using FFXIVClientStructs.FFXIV.Client.UI;
 
 namespace CentralSearchBar.Game;
 
-/// <summary>The keys held right now, read from Windows because Dalamud clears the game's key state while a text field is active.</summary>
+/// <summary>
+/// The keys and the left mouse button held right now. They are read from Windows, because Dalamud clears the game's key
+/// state while a text field is active, and tells ImGui only of the clicks on its own windows.
+/// </summary>
 internal sealed unsafe class Keyboard
 {
     private readonly byte[] states = new byte[256];
@@ -19,7 +22,8 @@ internal sealed unsafe class Keyboard
                    Escape: IsDown(VirtualKey.ESCAPE),
                    Ctrl: IsDown(VirtualKey.CONTROL),
                    Alt: IsDown(VirtualKey.MENU),
-                   Shift: IsDown(VirtualKey.SHIFT));
+                   Shift: IsDown(VirtualKey.SHIFT),
+                   LeftButton: IsDown(VirtualKey.LBUTTON));
     }
 
     public static bool IsGameTextInputActive()

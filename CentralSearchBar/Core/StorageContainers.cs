@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace CentralSearchBar.Core;
 
@@ -62,6 +63,9 @@ public static class StorageContainers
         [27008] = new(StorageKind.HouseIndoorStoreroom),
     };
 
+    /// <summary>Every place there is, without the owner of the retainers' ones.</summary>
+    public static IEnumerable<StorageLocation> Places => Locations.Values.Distinct();
+
     /// <summary>The location of a container, or null for one that is not searched (currency, mail, placed furniture...).</summary>
     public static StorageLocation? Locate(uint containerId, ulong ownerId) =>
         Locations.TryGetValue(containerId, out var location) ? OwnedBy(location, ownerId) : null;
@@ -72,6 +76,9 @@ public static class StorageContainers
         var isPaged = storage is StorageKind.Bag or StorageKind.Saddlebag or StorageKind.PremiumSaddlebag;
         return OwnedBy(new(storage, isPaged ? displayIndex / PageSize + 1 : null), ownerId);
     }
+
+    /// <summary>The inverse of <see cref="AtDisplayIndex"/>: where the location's first slot is displayed.</summary>
+    public static int FirstDisplayIndex(StorageLocation location) => ((location.Page ?? 1) - 1) * PageSize;
 
     private static StorageLocation OwnedBy(StorageLocation location, ulong ownerId) =>
         location.IsRetainer ? location with { OwnerId = ownerId } : location;

@@ -12,7 +12,7 @@ using Dalamud.Interface.Utility.Raii;
 namespace CentralSearchBar.Windows;
 
 /// <summary>The panel above the search bar: each item found with its total and its places, and the notes under them.</summary>
-internal sealed class ResultList(SearchSession session, RetainerNames retainerNames, ItemIcons icons)
+internal sealed class ResultList(SearchSession session, PendingOpen pendingOpen, RetainerNames retainerNames, ItemIcons icons)
 {
     // Sizes at scale 1.
     private const float IconSize = 30;
@@ -22,6 +22,7 @@ internal sealed class ResultList(SearchSession session, RetainerNames retainerNa
     private const float LineGap = 2;
     private const float LabelGap = 4;
     private const float LocationGap = 12;
+    private const float LinkPadding = 5;
     private const float RuleMargin = 6;
     private const float ScrollbarSize = 6;
 
@@ -111,10 +112,11 @@ internal sealed class ResultList(SearchSession session, RetainerNames retainerNa
             .. hit.Locations.Select(line => new Place(
                 LocationText.Describe(line.Location, retainerNames.Find, recorded),
                 $"×{line.Quantity:N0}",
-                recorded && line.Location.IsRetainer ? markWidth : 0)),
+                recorded && line.Location.IsRetainer ? markWidth : 0,
+                PlaceWindows.Of(line.Location))),
         ];
         var spots = LocationRun.Place(
-            [.. places.Select(place => (place.MarkWidth + TextWidth(place.Name) * SmallTextShare, TextWidth(place.Amount) * SmallTextShare))],
+            [.. places.Select(place => (place.MarkWidth + SmallTextWidth(place.Name), SmallTextWidth(place.Amount)))],
             LabelGap * Scale, LocationGap * Scale, textWidth);
 
         var placeLines = spots[^1].Amount.Line + 1;
@@ -137,7 +139,13 @@ internal sealed class ResultList(SearchSession session, RetainerNames retainerNa
 
         var top = ImGui.GetCursorScreenPos();
         var (start, end) = stack.InView(ImGui.GetScrollY(), height);
-        for (var i = start; i < end; i++) DrawRow(rows[i], top + new Vector2(0, stack.TopOf(i)), width);
+        for (var i = start; i < end; i++)
+        {
+            using var id = ImRaii.PushId(i);
+            DrawRow(rows[i], top + new Vector2(0, stack.TopOf(i)), width);
+        }
+
+        ImGui.SetCursorScreenPos(top);
 
         ImGui.Dummy(new Vector2(width, stack.Height));
     }
@@ -158,12 +166,42 @@ internal sealed class ResultList(SearchSession session, RetainerNames retainerNa
         {
             var place = row.Places[i];
             var label = PositionOf(row.Spots[i].Label);
+            var amount = PositionOf(row.Spots[i].Amount);
+            var isHovered = place.Opens is { } target && DrawLink(i, place, target, label, amount);
+
             if (place.MarkWidth > 0) DrawMark(label);
-            Look.Text(place.Name, label + new Vector2(place.MarkWidth, 0), SmallText, Look.Grey);
-            Look.Text(place.Amount, PositionOf(row.Spots[i].Amount), SmallText, Look.White);
+            Look.Text(place.Name, label + new Vector2(place.MarkWidth, 0), SmallText, isHovered ? Look.White : Look.Grey);
+            Look.Text(place.Amount, amount, SmallText, Look.White);
         }
 
         Vector2 PositionOf(RunSpot spot) => firstLine + new Vector2(spot.X, spot.Line * (SmallText + LineGap * Scale));
+    }
+
+    /// <summary>Makes the place clickable and draws what shows that it is. True while the pointer is on it.</summary>
+    private bool DrawLink(int index, Place place, OpenTarget target, Vector2 label, Vector2 amount)
+    {
+        var labelEnd = label + new Vector2(SmallTextWidth(place.Name), SmallText);
+        var amountEnd = amount + new Vector2(SmallTextWidth(place.Amount), SmallText);
+        var isOnOneLine = label.Y == amount.Y;
+
+        var isHovered = DrawLinkArea($"{index}", label, isOnOneLine ? amountEnd : labelEnd);
+        if (!isOnOneLine) isHovered |= DrawLinkArea($"{index} amount", amount, amountEnd);
+
+        var underline = labelEnd + new Vector2(0, Scale);
+        ImGui.GetWindowDrawList().AddLine(underline with { X = label.X }, underline, Look.LinkUnderline, Scale);
+        return isHovered;
+
+        bool DrawLinkArea(string id, Vector2 min, Vector2 max)
+        {
+            var padding = new Vector2(LinkPadding, LineGap) * Scale;
+            ImGui.SetCursorScreenPos(min - padding);
+            if (ImGui.InvisibleButton(id, max - min + 2 * padding)) pendingOpen.Request(target);
+            if (!ImGui.IsItemHovered()) return false;
+
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+            ImGui.GetWindowDrawList().AddRectFilled(min - padding, max + padding, Look.LinkHover, SmallText / 2);
+            return true;
+        }
     }
 
     private static void DrawMark(Vector2 position) =>
@@ -225,8 +263,11 @@ internal sealed class ResultList(SearchSession session, RetainerNames retainerNa
         return width;
     }
 
+    private float SmallTextWidth(string text) => TextWidth(text) * SmallTextShare;
+
     /// <param name="MarkWidth">The room for the record mark before the name, or zero when the amount is live.</param>
-    private readonly record struct Place(string Name, string Amount, float MarkWidth);
+    /// <param name="Opens">The window a click opens, or null when the place cannot be opened.</param>
+    private readonly record struct Place(string Name, string Amount, float MarkWidth, OpenTarget? Opens);
 
     private readonly record struct Note(string Text, bool HasMark = false);
 

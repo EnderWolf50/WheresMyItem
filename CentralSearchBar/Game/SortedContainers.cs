@@ -44,10 +44,18 @@ internal static unsafe class SortedContainers
         var entry = sorter->Items[displayIndex].Value;
         if (entry == null) return null;
 
-        var container = InventoryManager.Instance()->GetInventoryContainer(sorter->InventoryType + entry->Page);
+        return ItemIn(sorter->InventoryType + entry->Page, entry->Slot);
+    }
+
+    /// <summary>The worn item in a slot, or null when it is empty. The client shows these in the container's own order.</summary>
+    public static InventoryItem* WornItemAt(int slot) => ItemIn(InventoryType.EquippedItems, slot);
+
+    private static InventoryItem* ItemIn(InventoryType type, int slot)
+    {
+        var container = InventoryManager.Instance()->GetInventoryContainer(type);
         if (container == null || !container->IsLoaded) return null;
 
-        var item = container->GetInventorySlot(entry->Slot);
+        var item = container->GetInventorySlot(slot);
         return item == null || item->ItemId == 0 ? null : item;
     }
 }

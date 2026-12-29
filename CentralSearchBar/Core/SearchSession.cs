@@ -13,6 +13,7 @@ public sealed class SearchSession(ItemNameIndex index, Func<StorageSnapshot> tak
 
     public bool IsOpen { get; private set; }
 
+    /// <summary>The text in the box. Closing keeps it, and opening searches it again.</summary>
     public string Text { get; private set; } = string.Empty;
 
     /// <summary>Null while nothing is being searched: closed, or the text is blank.</summary>
@@ -36,7 +37,7 @@ public sealed class SearchSession(ItemNameIndex index, Func<StorageSnapshot> tak
     public void Close()
     {
         IsOpen = false;
-        Text = searchedText = string.Empty;
+        searchedText = string.Empty;
         EndSearch();
     }
 

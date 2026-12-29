@@ -22,9 +22,14 @@ internal sealed class SearchWindow(SearchSession session, ResultList results)
         | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoDocking;
 
     private bool focusRequested;
+    private bool selectAll;
     private BoxState drawn;
 
-    public void FocusInput() => focusRequested = true;
+    /// <summary>Whether the pointer was over the box or the list when they were last drawn.</summary>
+    public bool IsHovered { get; private set; }
+
+    /// <summary>Puts the cursor in the box with the whole text selected.</summary>
+    public void FocusInput() => focusRequested = selectAll = true;
 
     /// <summary>The box as drawn since the last call. Hidden when it was not, so a cutscene never leaves it "focused".</summary>
     public BoxState TakeBoxState()
@@ -56,6 +61,9 @@ internal sealed class SearchWindow(SearchSession session, ResultList results)
         using var style = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, Vector2.Zero).Push(ImGuiStyleVar.WindowBorderSize, 0f);
         if (ImGui.Begin("###CentralSearchBar", Flags))
         {
+            // An active text field would otherwise hide that the pointer is over the list.
+            IsHovered = ImGui.IsWindowHovered(ImGuiHoveredFlags.RootAndChildWindows | ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
+
             var origin = ImGui.GetCursorScreenPos();
             if (listHeight > 0) results.Draw(origin, new Vector2(width, listHeight), maxListHeight);
             DrawBar(origin + new Vector2(0, barTop), new Vector2(width, barHeight));
@@ -101,13 +109,22 @@ internal sealed class SearchWindow(SearchSession session, ResultList results)
         focusRequested = false;
 
         var text = session.Text;
-        if (ImGui.InputTextWithHint("##text", "搜尋道具名稱", ref text, MaxTextBytes)) session.Enter(text);
-
+        var flags = selectAll ? ImGuiInputTextFlags.AutoSelectAll : ImGuiInputTextFlags.None;
+        var isEdited = ImGui.InputTextWithHint("##text", "搜尋道具名稱", ref text, MaxTextBytes, flags);
         drawn = ImGui.IsItemActive() ? BoxState.Focused : BoxState.Unfocused;
+
+        // The field takes the focus a frame or more after it was asked for. A click must not select the text later on.
+        if (drawn == BoxState.Focused) selectAll = false;
+
+        // On Escape the field hands back the text it had when it was entered, which is not what the player typed last.
         if (ImGui.IsItemDeactivated() && ImGui.IsKeyPressed(ImGuiKey.Escape))
         {
             session.Close();
             drawn = BoxState.Hidden;
+        }
+        else if (isEdited)
+        {
+            session.Enter(text);
         }
     }
 }

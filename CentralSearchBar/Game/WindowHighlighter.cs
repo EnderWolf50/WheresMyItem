@@ -1,6 +1,6 @@
 using System;
 using CentralSearchBar.Core;
-using Dalamud.Plugin.Services;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using FFXIVClientStructs.FFXIV.Component.GUI;
@@ -9,7 +9,7 @@ using FFXIVClientStructs.Interop;
 namespace CentralSearchBar.Game;
 
 /// <summary>Dims the slots that do not match in every open bag window, and lights the tabs that hold a match.</summary>
-internal sealed unsafe class WindowHighlighter(IGameGui gameGui)
+internal sealed unsafe class WindowHighlighter(GameWindows windows)
 {
     private static readonly Rgb Dimmed = Rgb.Grey(20), Lit = Rgb.Grey(250);
 
@@ -41,11 +41,12 @@ internal sealed unsafe class WindowHighlighter(IGameGui gameGui)
     {
         foreach (var window in WindowLayout.All)
         {
-            var addon = FindAddon(window.Addon);
+            var addon = windows.Find(window.Addon);
             if (addon == null) continue;
 
             var shown = addon->IsVisible ? matches : null;
-            PaintSlots(window, TabIndexOf(window.Addon, addon), shown);
+            PaintSlots(window, GameWindows.TabIndexOf(window.Addon, addon), shown);
+            PaintEquipment(window, addon, shown);
             PaintTabs(window, addon, shown);
         }
     }
@@ -54,7 +55,7 @@ internal sealed unsafe class WindowHighlighter(IGameGui gameGui)
     {
         foreach (var gridName in window.GridAddons)
         {
-            var grid = FindAddon(gridName);
+            var grid = windows.Find(gridName);
             if (grid == null) continue;
 
             var range = matches is null ? null : window.ShownBy(gridName, tabIndex);
@@ -69,9 +70,21 @@ internal sealed unsafe class WindowHighlighter(IGameGui gameGui)
                 var node = (AtkResNode*)slot->OwnerNode;
                 var dim = range?.DisplayIndex(i) is { } displayIndex
                           && node->IsVisible()
-                          && !Holds(sorter, displayIndex, matches!);
+                          && !IsMatch(SortedContainers.ItemAt(sorter, displayIndex), matches!);
                 tint.Set(node, dim ? Dimmed : null);
             }
+        }
+    }
+
+    private void PaintEquipment(WindowLayout window, AtkUnitBase* addon, ItemMatches? matches)
+    {
+        foreach (var (nodeId, slot) in window.Equipment)
+        {
+            var node = addon->GetNodeById(nodeId);
+            if (node == null) continue;
+
+            var dim = matches is not null && node->IsVisible() && !IsMatch(SortedContainers.WornItemAt(slot), matches);
+            tint.Set(node, dim ? Dimmed : null);
         }
     }
 
@@ -92,35 +105,13 @@ internal sealed unsafe class WindowHighlighter(IGameGui gameGui)
     {
         var sorter = SortedContainers.SorterOf(range.Storage);
         for (var i = 0; i < range.Count; i++)
-            if (Holds(sorter, range.First + i, matches)) return true;
+            if (IsMatch(SortedContainers.ItemAt(sorter, range.First + i), matches)) return true;
 
         return false;
     }
 
-    private static bool Holds(ItemOrderModuleSorter* sorter, int displayIndex, ItemMatches matches)
-    {
-        var item = SortedContainers.ItemAt(sorter, displayIndex);
-        return item != null && matches.Contains(item->ItemId);
-    }
-
-    /// <summary>The addon, or null while it does not exist or is still loading its nodes.</summary>
-    private AtkUnitBase* FindAddon(string name)
-    {
-        var addon = (AtkUnitBase*)gameGui.GetAddonByName(name).Address;
-        return addon != null && addon->IsReady ? addon : null;
-    }
-
-    private static int TabIndexOf(string window, AtkUnitBase* addon) => window switch
-    {
-        "Inventory" => ((AddonInventory*)addon)->TabIndex,
-        "InventoryLarge" => ((AddonInventoryLarge*)addon)->TabIndex,
-        "InventoryExpansion" => ((AddonInventoryExpansion*)addon)->TabIndex,
-        "InventoryBuddy" or "InventoryBuddy2" => ((AddonInventoryBuddy*)addon)->TabIndex,
-        "InventoryRetainer" => ((AddonInventoryRetainer*)addon)->TabIndex,
-        "InventoryRetainerLarge" => ((AddonInventoryRetainerLarge*)addon)->TabIndex,
-        "ArmouryBoard" => ((AddonArmouryBoard*)addon)->TabIndex,
-        _ => throw new ArgumentOutOfRangeException(nameof(window), window, "No TabIndex is known for this window."),
-    };
+    private static bool IsMatch(InventoryItem* item, ItemMatches matches) =>
+        item != null && matches.Contains(item->ItemId);
 
     private static Span<Pointer<AtkComponentDragDrop>> SlotsOf(string grid, AtkUnitBase* addon) => grid switch
     {

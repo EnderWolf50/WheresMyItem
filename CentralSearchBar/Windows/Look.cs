@@ -21,6 +21,8 @@ internal static class Look
     public static readonly uint Grey = Colour(0xBBBBBB);
     public static readonly uint DarkGrey = Colour(0x999999);
     public static readonly uint White = Colour(0xFFFFFF);
+    public static readonly uint LinkUnderline = Colour(0x998A5C);
+    public static readonly uint LinkHover = Colour(0xC8B668, 0.33f);
 
     private const float Rounding = 6;
 

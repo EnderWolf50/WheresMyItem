@@ -67,6 +67,42 @@ public class WindowLayoutTests
     public void EachTabNodeCoversItsOwnSlots(string window, int node, StorageKind storage, int first, int count) =>
         Assert.Equal(new SlotRange(storage, first, count), Window(window).Tabs.Single(tab => tab.NodeIndex == node).Slots);
 
+    [Theory]
+    [InlineData(0, 49)] // main hand
+    [InlineData(1, 50)]
+    [InlineData(2, 51)]
+    [InlineData(3, 52)]
+    [InlineData(4, 54)] // hands, above the legs in the window
+    [InlineData(6, 53)] // legs
+    [InlineData(7, 55)]
+    [InlineData(8, 56)]
+    [InlineData(9, 57)]
+    [InlineData(10, 58)]
+    [InlineData(11, 59)]
+    [InlineData(12, 60)]
+    [InlineData(13, 61)] // soul crystal
+    public void TheCharacterWindowShowsEachWornSlotInItsOwnNode(int slot, uint node) =>
+        Assert.Equal(node, Window("Character").Equipment.Single(shown => shown.Slot == slot).NodeId);
+
+    [Fact]
+    public void TheCharacterWindowHasNoSlotForTheRemovedBelt()
+    {
+        Assert.Equal(13, Window("Character").Equipment.Count);
+        Assert.DoesNotContain(Window("Character").Equipment, shown => shown.Slot == 5);
+    }
+
+    [Fact]
+    public void TabButtonsAreListedInTheOrderOfTheTabsTheyLeadTo()
+    {
+        foreach (var window in WindowLayout.All)
+            for (var tab = 0; tab < window.Tabs.Length; tab++)
+            {
+                var slots = window.Tabs[tab].Slots;
+                Assert.Equal(tab, window.TabShowing(slots.Storage, slots.First));
+                Assert.Equal(tab, window.TabShowing(slots.Storage, slots.First + slots.Count - 1));
+            }
+    }
+
     [Fact]
     public void AWindowsGridsIncludeThoseOfItsInactiveTabs()
     {
