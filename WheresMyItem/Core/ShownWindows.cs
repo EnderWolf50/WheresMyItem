@@ -4,7 +4,7 @@ using System.Numerics;
 
 namespace WheresMyItem.Core;
 
-/// <summary>The windows the search marks items in that are on screen, the one used last at the end.</summary>
+/// <summary>The windows the search goes with that are on screen, the one used last at the end.</summary>
 public sealed class ShownWindows
 {
     private List<(string Name, Frame Frame)> shown = [];

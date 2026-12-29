@@ -8,14 +8,19 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 
 namespace WheresMyItem.Game;
 
-/// <summary>The windows the search marks items in, as the game has them right now.</summary>
+/// <summary>The windows the search goes with, as the game has them right now.</summary>
 internal sealed unsafe class GameWindows(IGameGui gameGui)
 {
-    private static readonly string[] Names = [.. WindowLayout.All.Select(window => window.Addon), WindowLayout.RetainerList];
+    /// <summary>A retainer's own menu and his sales. Other characters use the same menu window, so it only counts at the bell.</summary>
+    private static readonly string[] BellMenus = ["SelectString", "RetainerSellList"];
+
+    private static readonly string[] Names =
+        [.. WindowLayout.All.Select(window => window.Addon), WindowLayout.RetainerList, .. BellMenus];
 
     /// <summary>The windows on screen and where they are, in pixels.</summary>
-    public (string Name, Frame Frame)[] Shown() =>
-        [.. Names.Where(IsShown).Select(name => (name, FrameOf(name)))];
+    /// <param name="atBell">The player is using a summoning bell.</param>
+    public (string Name, Frame Frame)[] Shown(bool atBell) =>
+        [.. Names.Where(name => (atBell || !BellMenus.Contains(name)) && IsShown(name)).Select(name => (name, FrameOf(name)))];
 
     /// <summary>The one of those windows the game has focused, itself or one of its grids, or null.</summary>
     public string? Focused()

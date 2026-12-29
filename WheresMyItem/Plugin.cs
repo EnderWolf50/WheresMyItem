@@ -50,6 +50,8 @@ public sealed class Plugin : IDalamudPlugin
     private TimeSpan retainerNamesDueAt;
     private bool failureLogged;
 
+    private bool IsAtBell => condition[ConditionFlag.OccupiedSummoningBell];
+
     public Plugin(
         IDalamudPluginInterface pluginInterface, IFramework framework, IClientState clientState, ICondition condition,
         IKeyState keyState, ICommandManager commands, IPluginLog log, IGameGui gameGui, IDataManager data,
@@ -116,7 +118,7 @@ public sealed class Plugin : IDalamudPlugin
         try
         {
             var now = TimeSpan.FromMilliseconds(Environment.TickCount64);
-            shownWindows.Update(gameWindows.Shown(), gameWindows.Focused());
+            shownWindows.Update(gameWindows.Shown(IsAtBell), gameWindows.Focused());
             if (hotkeyCapture.IsOn) CaptureHotkey();
             else if (clientState.IsLoggedIn) HandleInput();
 
@@ -169,8 +171,8 @@ public sealed class Plugin : IDalamudPlugin
         var keys = keyboard.Read(config.Hotkey);
         shownWindows.Point(
             keys.LeftButton, ImGui.GetIO().WantCaptureMouse ? null : ImGui.GetMousePos() - ImGui.GetMainViewport().Pos);
-        // Between the retainer list and a retainer's bag only the bell's menu is open, and the search must last.
-        var canMark = shownWindows.Any || condition[ConditionFlag.OccupiedSummoningBell];
+        // Between the bell's windows none may be open for a moment, and the search must last.
+        var canMark = shownWindows.Any || IsAtBell;
         var box = window.TakeBoxState();
         var typingElsewhere = Keyboard.IsGameTextInputActive() || ImGui.GetIO().WantTextInput;
         var decision = hotkeys.Update(keys, config.Hotkey, box, typingElsewhere, canOpen: canMark || !config.OnlyWithWindows);
