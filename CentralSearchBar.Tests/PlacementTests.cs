@@ -169,4 +169,21 @@ public class PlacementTests
 
     private static void AssertNear(Vector2 expected, Vector2 actual) =>
         Assert.True(Vector2.Distance(expected, actual) < 0.01f, $"Expected {expected}, got {actual}");
+
+    [Theory]
+    [InlineData(500, 295, 545)] // under the box, the list being above it
+    [InlineData(755, 550, 515)] // the box at the bottom of the screen: over the list
+    [InlineData(0, 45, 250)] // the box at the top, the list under it: under the list
+    public void TheToolbarTakesTheFirstFreeSpotAroundTheBoxAndTheList(float boxTop, float listTop, float top)
+    {
+        var box = new Frame(new(350, boxTop), BoxSize);
+        var list = new Frame(new(350, listTop), ListSize);
+
+        Assert.Equal(new Vector2(350, top), Placement.PlaceToolbar(box, list, new(300, 30), 5, Screen).Position);
+    }
+
+    [Fact]
+    public void AListElsewhereLeavesTheSpotUnderTheBoxFree() =>
+        Assert.Equal(new Vector2(0, 145), Placement.PlaceToolbar(
+            new(new(0, 100), BoxSize), new(new(600, 100), ListSize), new(300, 30), 5, Screen).Position);
 }

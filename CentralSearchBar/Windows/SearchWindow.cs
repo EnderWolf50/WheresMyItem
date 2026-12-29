@@ -64,8 +64,8 @@ internal sealed class SearchWindow(SearchSession session, SearchPlacement placem
         ImGui.SetCursorScreenPos(position);
         ImGui.SetNextItemWidth(size.X);
 
-        // The padding makes the field as high as the box, so a click anywhere on the box enters it.
-        var padding = new Vector2(Look.InputPadding * Scale, (size.Y - ImGui.GetFontSize()) / 2);
+        // The padding makes the field as large as the box, so a click anywhere on the box enters it.
+        var padding = new Vector2(Look.InputTextInset * Scale, (size.Y - ImGui.GetFontSize()) / 2);
         using var style = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, padding).Push(ImGuiStyleVar.FrameBorderSize, 0f);
         using var colour = ImRaii.PushColor(ImGuiCol.FrameBg, 0u)
                                  .Push(ImGuiCol.FrameBgHovered, 0u)

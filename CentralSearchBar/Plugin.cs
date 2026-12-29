@@ -28,7 +28,6 @@ public sealed class Plugin : IDalamudPlugin
     private readonly SearchSession session;
     private readonly SearchWindow window;
     private readonly PlacementEditor placementEditor;
-    private readonly SettingsWindow settings;
     private readonly GameWindows gameWindows;
     private readonly WindowHighlighter highlighter;
     private readonly WindowOpener opener;
@@ -63,9 +62,7 @@ public sealed class Plugin : IDalamudPlugin
         var look = new Look(new UiTextures(textures));
         var icons = new ItemIcons(data, textures);
         window = new(session, config.Placement, new ResultList(session, pendingOpen, retainerNames, icons, look), look);
-        placementEditor = new(config.Placement, new ResultList(SampleSearch.Create(), pendingOpen, retainerNames, icons, look),
-                              look, () => pluginInterface.SavePluginConfig(config));
-        settings = new(placementEditor);
+        placementEditor = new(config.Placement, look, () => pluginInterface.SavePluginConfig(config));
         gameWindows = new(gameGui);
         highlighter = new(gameWindows);
         opener = new(pendingOpen, gameWindows);
@@ -74,10 +71,10 @@ public sealed class Plugin : IDalamudPlugin
         clientState.Logout += OnLogout;
         pluginInterface.UiBuilder.Draw += Draw;
         pluginInterface.UiBuilder.OpenMainUi += FocusSearch;
-        pluginInterface.UiBuilder.OpenConfigUi += settings.Open;
+        pluginInterface.UiBuilder.OpenConfigUi += placementEditor.Start;
         commands.AddHandler(Command, new CommandInfo(OnCommand)
         {
-            HelpMessage = $"開關中央搜尋列（和 Ctrl+F 相同）。{Command} {ConfigArgument}：設定搜尋框與清單的位置。",
+            HelpMessage = $"開關中央搜尋列（和 Ctrl+F 相同）。{Command} {ConfigArgument}：調整搜尋框與清單的位置。",
         });
     }
 
@@ -91,7 +88,7 @@ public sealed class Plugin : IDalamudPlugin
         }).Wait();
 
         commands.RemoveHandler(Command);
-        pluginInterface.UiBuilder.OpenConfigUi -= settings.Open;
+        pluginInterface.UiBuilder.OpenConfigUi -= placementEditor.Start;
         pluginInterface.UiBuilder.OpenMainUi -= FocusSearch;
         pluginInterface.UiBuilder.Draw -= Draw;
         clientState.Logout -= OnLogout;
@@ -124,7 +121,6 @@ public sealed class Plugin : IDalamudPlugin
 
     private void Draw()
     {
-        settings.Draw();
         if (placementEditor.IsOn) placementEditor.Draw();
         else window.Draw();
     }
@@ -171,7 +167,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnCommand(string command, string args)
     {
-        if (args.Trim().Equals(ConfigArgument, StringComparison.OrdinalIgnoreCase)) settings.Open();
+        if (args.Trim().Equals(ConfigArgument, StringComparison.OrdinalIgnoreCase)) placementEditor.Start();
         else if (session.IsOpen) session.Close();
         else FocusSearch();
     }

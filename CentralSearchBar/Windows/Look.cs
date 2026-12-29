@@ -16,7 +16,9 @@ internal sealed class Look(UiTextures textures)
 {
     public const float PanelPaddingX = 14;
     public const float PanelPaddingY = 12;
-    public const float InputPadding = 10;
+    public const float InputTextInset = 38;
+    public const float ButtonHeight = 25;
+    public const float CheckboxSize = 16;
     public const float IconCell = 40;
     public const float RuleHeight = 4;
     public const float SmallTextShare = 0.82f;
@@ -27,24 +29,32 @@ internal sealed class Look(UiTextures textures)
     public static readonly uint Note = Colour(0xB5B5B5);
     public static readonly uint LinkUnderline = Colour(0x998A5C);
     public static readonly uint LinkHover = Colour(0xC8B668, 0.33f);
-    public static readonly uint Outline = Colour(0xC8B668);
-    public static readonly uint OutlineText = Colour(0x161616);
 
     private const float IconSize = 36;
     private const float IconFrameSize = 44;
     private const float IconRounding = 4;
-    private const float FocusMargin = 2;
+    private const float GlassSize = 18;
+    private const float GlassLeft = 13;
+    private const float LineInset = 14;
+    private const float LineBottom = 4;
+    private const float LineThickness = 1.5f;
+    private const float LineFade = 0.12f;
     private const float FlatRounding = 6;
 
     private static readonly uint FlatBackground = Colour(0x161616, 0.93f);
     private static readonly uint FlatBorder = Colour(0x555555);
-    private static readonly uint FlatFocus = Colour(0xA8925A);
+    private static readonly uint FlatCheck = Colour(0xE3A62B);
+    private static readonly uint InputLine = Colour(0xE3C56B, 0.3f), InputLineFocused = Colour(0xE3C56B);
+    private static readonly uint InputLineEnd = Colour(0xE3C56B, 0);
     private static readonly uint Shadow = Colour(0x000000, 0.8f);
 
     private static readonly Part
         Tooltip = new("ToolTipS", new(64, 48), new(0, 0), new(64, 48), Cut: new(24, 22), Corner: 12),
-        Input = new("TextInputA", new(144, 48), new(48, 0), new(96, 48), Cut: new(20, 20), Corner: 10),
-        InputFocus = new("TextInputA", new(144, 48), new(0, 0), new(48, 48), Cut: new(20, 20), Corner: 10),
+        Glass = new("RecipeNoteBook", new(176, 260), new(68, 170), new(114, 216), Cut: Vector2.Zero, Corner: 0),
+        Block = new("HudLayout", new(312, 256), new(2, 2), new(86, 62), Cut: new(20, 20), Corner: 10),
+        Button = new("ButtonA", new(200, 56), new(1, 1), new(199, 51), Cut: new(25, 25), Corner: 12.5f),
+        Unchecked = new("CheckBoxA", new(64, 32), new(0, 0), new(32, 32), Cut: Vector2.Zero, Corner: 0),
+        Checked = new("CheckBoxA", new(64, 32), new(32, 0), new(64, 32), Cut: Vector2.Zero, Corner: 0),
         IconFrame = new("IconA_Frame", new(852, 288), new(0, 0), new(96, 96), Cut: Vector2.Zero, Corner: 0),
         Line = new("WindowA_Line", new(64, 8), new(0, 0), new(64, 8), Cut: new(24, 0), Corner: 12);
 
@@ -58,17 +68,46 @@ internal sealed class Look(UiTextures textures)
         if (!TryDraw(Tooltip, min, max)) DrawFlat(min, max, FlatBorder);
     }
 
+    /// <summary>The list's panel with a magnifier, and a line under the text that lights up while the player types.</summary>
     public void DrawInput(Vector2 min, Vector2 max, bool isFocused)
     {
-        if (!TryDraw(Input, min, max)) DrawFlat(min, max, isFocused ? FlatFocus : FlatBorder);
-        if (!isFocused) return;
+        DrawPanel(min, max);
 
-        // The glow lies around the field, outside its window.
-        var margin = new Vector2(FocusMargin * Scale);
+        var glass = new Vector2(min.X + GlassLeft * Scale, (min.Y + max.Y - GlassSize * Scale) / 2);
+        if (!TryDraw(Glass, glass, glass + new Vector2(GlassSize * Scale)))
+            Glyph(FontAwesomeIcon.Search, glass, GlassSize * SmallTextShare * Scale, Note);
+
+        var colour = isFocused ? InputLineFocused : InputLine;
+        var bottom = max.Y - LineBottom * Scale;
+        var top = bottom - LineThickness * Scale;
+        var (left, right) = (min.X + LineInset * Scale, max.X - LineInset * Scale);
+        var fade = (right - left) * LineFade;
         var draw = ImGui.GetWindowDrawList();
-        draw.PushClipRect(min - margin, max + margin, false);
-        TryDraw(InputFocus, min - margin, max + margin);
-        draw.PopClipRect();
+        draw.AddRectFilledMultiColor(new(left, top), new(left + fade, bottom), InputLineEnd, colour, colour, InputLineEnd);
+        draw.AddRectFilled(new(left + fade, top), new(right - fade, bottom), colour);
+        draw.AddRectFilledMultiColor(new(right - fade, top), new(right, bottom), colour, InputLineEnd, InputLineEnd, colour);
+    }
+
+    /// <summary>A block to drag, like those of the client's own HUD layout.</summary>
+    public void DrawBlock(Vector2 min, Vector2 max)
+    {
+        if (!TryDraw(Block, min, max)) DrawFlat(min, max, White);
+    }
+
+    public void DrawButton(Vector2 min, Vector2 max, bool isHovered)
+    {
+        if (!TryDraw(Button, min, max)) DrawFlat(min, max, FlatBorder);
+        if (isHovered) ImGui.GetWindowDrawList().AddRectFilled(min, max, LinkHover, (max.Y - min.Y) / 2);
+    }
+
+    public void DrawCheckbox(Vector2 min, bool isChecked)
+    {
+        var max = min + new Vector2(CheckboxSize * Scale);
+        if (TryDraw(isChecked ? Checked : Unchecked, min, max)) return;
+
+        DrawFlat(min, max, FlatBorder);
+        var inset = new Vector2(CheckboxSize / 4 * Scale);
+        if (isChecked) ImGui.GetWindowDrawList().AddRectFilled(min + inset, max - inset, FlatCheck);
     }
 
     /// <summary>Draws an item's icon in the middle of a cell of <see cref="IconCell"/>.</summary>

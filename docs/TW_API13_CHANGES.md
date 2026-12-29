@@ -28,8 +28,8 @@ There is no base to differ from. What the source files do not explain:
 - `CentralSearchBar/Core/WindowLayout.cs`, window `Character`: the gear slots are node ids 49 to 61 of the client's `ui/uld/Character.uld`. Hands are 54 and legs 53, since node 54 sits above 53. The gear nodes are not part of any tab's page, so they are marked whichever tab is open. Each is a component of a condition gauge (nodes 2 to 4) and the item (node 5); only the item is dimmed, or the gauge changes colour.
 - `CentralSearchBar/Core/PlaceWindows.cs`, `CentralSearchBar/Core/PendingOpen.cs`, `CentralSearchBar/Game/WindowOpener.cs`: a click on a place runs the client's `MainCommand` for its window (2 角色, 10 物品, 25 兵裝庫, 77 陸行鳥鞍囊) unless the window is open already, waits up to two seconds for it, then turns it to the place's tab. The command toggles, so it is not sent again while its window is on the way.
 - `CentralSearchBar/Core/AutoClose.cs`, `CentralSearchBar/Game/Keyboard.cs`: the left button is read from Windows' key state, because Dalamud passes ImGui only the clicks on its own windows. A click elsewhere closes the search only while none of the windows it marks is shown; closing the last of them closes it too.
-- `CentralSearchBar/Windows/Look.cs`: panel, input box, icon frame and rule are parts of the client's `ui/uld/ToolTipS_hr1.tex`, `TextInputA_hr1.tex`, `IconA_Frame_hr1.tex` and `WindowA_Line_hr1.tex`, drawn at half size. A flat shape stands in while one is not loaded.
-- `CentralSearchBar/Core/Placement.cs`, `CentralSearchBar/Windows/PlacementEditor.cs`: the player places the box and the list. A place is a fraction of the screen, stored in the configuration when a drag ends; a configuration of 0.1.0.0 has none and gets the default.
+- `CentralSearchBar/Windows/Look.cs`: the panels, icon frame, rule, magnifier, placing blocks, buttons and checkboxes are parts of the client's `ui/uld/` textures `ToolTipS`, `IconA_Frame`, `WindowA_Line`, `RecipeNoteBook`, `HudLayout`, `ButtonA` and `CheckBoxA` (each `_hr1.tex`), drawn at half size. A flat shape stands in while one is not loaded.
+- `CentralSearchBar/Core/Placement.cs`, `CentralSearchBar/Windows/PlacementEditor.cs`: the player places the box and the list as two blocks, with a toolbar that keeps clear of both. A place is a fraction of the screen, stored in the configuration when a drag ends; a configuration of 0.1.0.0 has none and gets the default.
 
 Taiwan client terms, read from the `Addon` sheet of the installed client (`ffxivgame.ver` 2026.11.05.0000.0000, language `TraditionalChinese`): 鞍囊1 (row 884), 鞍囊2 (row 885), 公會儲物櫃, 倉庫, 庭具, 傢俱, 出售中, 裝備中, 收藏櫃, 投影台, 靈魂水晶.
 
@@ -40,11 +40,11 @@ dotnet build CentralSearchBar/CentralSearchBar.csproj -c Release "-p:DalamudLibP
 dotnet test CentralSearchBar.Tests/CentralSearchBar.Tests.csproj
 ```
 
-Last verified 2026-12-29: the build gives no warnings, all 265 tests pass, and `CentralSearchBar/bin/Release/CentralSearchBar/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.1.2.0. Not published.
+Last verified 2026-12-29: the build gives no warnings, all 269 tests pass, and `CentralSearchBar/bin/Release/CentralSearchBar/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.1.3.0. Not published.
 
 ## Runtime verification
 
-Confirmed in game: 0.1.0.0 loaded as a dev plugin on 2026-12-29 and read its item storage from Allagan Tools (`dalamud.log`). 0.1.1.0 ran there the same day: the user's screenshots show the armoury and the character window dimming the slots that do not match, and showed the burned-out tabs and tinted condition gauges that 0.1.2.0 fixes. Nothing else is confirmed yet, and 0.1.2.0's fixes have not been checked in game.
+Confirmed in game: 0.1.0.0 loaded as a dev plugin on 2026-12-29 and read its item storage from Allagan Tools (`dalamud.log`). 0.1.1.0 ran there the same day: the user's screenshots show the armoury and the character window dimming the slots that do not match, and showed the burned-out tabs and tinted condition gauges that 0.1.2.0 fixes. 0.1.2.0 ran on 2026-12-29 and the user confirmed its three fixes: the search closes with the last marked window and not before, the armoury's tabs are no longer burned out and tell which hold a match, and the condition gauges keep their colour during and after a search. Nothing else is confirmed yet, and 0.1.3.0 has not been checked in game.
 
 Checked outside the game on 2026-12-29: `CentralSearchBar/Core/` and `CentralSearchBar/Windows/` were run against the `cimgui.dll` the Taiwan Dalamud ships, with made-up items, the client's own textures and a copy of the input handling in `Plugin.cs`, at scale 1 and 2. The box takes the cursor on opening, typed text arrives, Escape, Enter, clicks elsewhere and dragging behave as the README says, and the list wraps, scrolls and draws as designed. The configuration survives a round trip through Dalamud's serializer settings.
 
@@ -61,10 +61,9 @@ Pending:
 - The notice when Inventory Search Bar or a VanillaPlus search bar is on.
 - Icons, fonts, textures and the clock mark in the real interface, at 4K with scale 2, also with an interface texture mod.
 - A click on a place opens its window and lands on the right tab, in each layout: normal, large and expanded bags, armoury, saddlebag (both tabs) and the character window; also when the window is already open on another tab.
-- The character window dims and restores its gear slots, on every tab, and leaves the condition gauges alone.
-- Closing the last marked window closes the search.
+- The character window dims and restores its gear slots, on every tab.
 - A left click elsewhere closes the search only while no marked window is shown, and a click on the box or the list never does.
-- Dragging the box and the list with 調整位置, and both places after a restart and after a change of resolution or scale.
+- Dragging the box and the list while placing, the toolbar's checkbox and buttons, and both places after a restart and after a change of resolution or scale.
 
 ## Rebase policy
 

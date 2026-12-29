@@ -9,7 +9,7 @@ namespace CentralSearchBar.Windows;
 internal readonly record struct SearchLayout(Frame Box, ListRoom List)
 {
     // Sizes at scale 1.
-    private const float BoxHeight = 28;
+    private const float BoxHeight = 34;
     private const float ListGap = 6;
     private const float DefaultBottom = 120;
 

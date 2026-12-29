@@ -78,6 +78,22 @@ public static class Placement
         return new(ClampStart(left, width, screen.X), edge, growsUp, Math.Min(room, screen.Y * MaxListShareOfScreen));
     }
 
+    /// <summary>
+    /// A bar in line with the box, in the first free spot of: below it, above it, below the list, above the list.
+    /// </summary>
+    public static Frame PlaceToolbar(Frame box, Frame list, Vector2 size, float gap, Vector2 screen)
+    {
+        ReadOnlySpan<float> tops = [box.End.Y + gap, box.Position.Y - gap - size.Y, list.End.Y + gap, list.Position.Y - gap - size.Y];
+        var left = box.Centre.X - size.X / 2;
+        foreach (var top in tops)
+        {
+            var spot = new Frame(new(left, top), size);
+            if (top >= 0 && spot.End.Y <= screen.Y && !Overlap(spot, box) && !Overlap(spot, list)) return KeepOnScreen(spot, screen);
+        }
+
+        return KeepOnScreen(new(new(left, tops[0]), size), screen);
+    }
+
     /// <summary>The place that puts the box where the frame is, or as near as the screen allows.</summary>
     public static ScreenPoint BoxPlaceOf(Frame box, Vector2 screen)
     {
@@ -96,6 +112,9 @@ public static class Placement
     }
 
     private static bool IsInLowerHalf(float y, Vector2 screen) => y > screen.Y / 2;
+
+    private static bool Overlap(Frame a, Frame b) =>
+        a.Position.X < b.End.X && b.Position.X < a.End.X && a.Position.Y < b.End.Y && b.Position.Y < a.End.Y;
 
     private static Frame KeepOnScreen(Frame frame, Vector2 screen) => frame with
     {

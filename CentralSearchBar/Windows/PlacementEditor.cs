@@ -3,12 +3,14 @@ using System.Numerics;
 using CentralSearchBar.Core;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
-using Dalamud.Interface.Utility.Raii;
 
 namespace CentralSearchBar.Windows;
 
-/// <summary>Shows the box and a sample list for the player to drag where they want them.</summary>
-internal sealed class PlacementEditor(SearchPlacement placement, ResultList sample, Look look, Action save)
+/// <summary>
+/// Shows a block for the box and one for the list, which the player drags where they want them, and the settings beside
+/// them.
+/// </summary>
+internal sealed class PlacementEditor(SearchPlacement placement, Look look, Action save)
 {
     private enum Dragged
     {
@@ -17,67 +19,62 @@ internal sealed class PlacementEditor(SearchPlacement placement, ResultList samp
         List,
     }
 
-    private const string BoxLabel = "搜尋框";
-    private const string ListLabel = "清單";
+    // Sizes at scale 1.
+    private const float ListHeight = 156; // a list of three rows
+    private const float ToolbarHeight = 32;
+    private const float ToolbarGap = 6;
+    private const float ToolbarPadding = 4;
+    private const float ButtonPadding = 12;
+    private const float ButtonGap = 6;
+    private const float CheckGap = 6;
 
-    private bool isOn;
     private Dragged dragged;
     private Vector2 grabbedAt;
     private Vector2 lastMouse;
     private bool hasMoved;
 
-    public bool IsOn
-    {
-        get => isOn;
-        set
-        {
-            isOn = value;
-            if (!isOn) EndDrag();
-        }
-    }
+    public bool IsOn { get; private set; }
 
-    /// <summary>Whether the list follows the box. Turned off, the list stays where it is now.</summary>
-    public bool ListFollowsBox
-    {
-        get => placement.List is null;
-        set
-        {
-            placement.List = value ? null : Placement.ListPlaceOf(SampleFrame(SearchLayout.Of(placement)), SearchLayout.Screen);
-            save();
-        }
-    }
+    private static float Scale => ImGuiHelpers.GlobalScale;
 
-    public void RestoreDefault()
-    {
-        placement.Reset();
-        save();
-    }
+    public void Start() => IsOn = true;
 
     public void Draw()
     {
         var layout = SearchLayout.Of(placement);
-        var list = SampleFrame(layout);
-        using (ImRaii.Disabled()) sample.Draw(list);
+        var list = ListFrame(layout);
 
-        var isBoxHovered = DrawBox(layout.Box);
-        DrawOutline(layout.Box);
-        DrawOutline(list);
-        DrawListLabel(list, layout.List.GrowsUp);
+        var isListHovered = DrawBlock("###CentralSearchBarPlacingList", list, "清單");
+        var isBoxHovered = DrawBlock("###CentralSearchBarPlacing", layout.Box, "搜尋框");
+        if (isBoxHovered || isListHovered || dragged != Dragged.Nothing) ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeAll);
+        Drag(layout.Box, isBoxHovered, list, isListHovered);
 
-        if (isBoxHovered || sample.IsHovered || dragged != Dragged.Nothing) ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeAll);
-        Drag(layout.Box, isBoxHovered, list);
+        DrawToolbar(Placement.PlaceToolbar(
+            layout.Box, list, new Vector2(SearchLayout.Width, ToolbarHeight) * Scale, ToolbarGap * Scale, SearchLayout.Screen));
     }
 
-    private Frame SampleFrame(SearchLayout layout)
+    private static Frame ListFrame(SearchLayout layout) =>
+        layout.List.Fit(new(SearchLayout.Width * Scale, Math.Min(ListHeight * Scale, layout.List.MaxHeight)));
+
+    private bool DrawBlock(string id, Frame frame, string label)
     {
-        var width = SearchLayout.Width * ImGuiHelpers.GlobalScale;
-        return layout.List.Fit(new(width, sample.Height(width, layout.List.MaxHeight)));
+        var isHovered = false;
+        if (PanelWindow.Begin(id, frame, ImGuiWindowFlags.NoFocusOnAppearing))
+        {
+            isHovered = PanelWindow.IsHovered;
+            var min = ImGui.GetWindowPos();
+            look.DrawBlock(min, min + frame.Size);
+            Look.Text(label, min + (frame.Size - ImGui.CalcTextSize(label)) / 2, ImGui.GetFontSize(), Look.White);
+        }
+
+        ImGui.End();
+        return isHovered;
     }
 
-    private void Drag(Frame box, bool isBoxHovered, Frame list)
+    private void Drag(Frame box, bool isBoxHovered, Frame list, bool isListHovered)
     {
         var mouse = ImGui.GetMousePos() - ImGui.GetMainViewport().Pos;
-        if (ImGui.IsMouseClicked(ImGuiMouseButton.Left) && (isBoxHovered || sample.IsHovered))
+        if (ImGui.IsMouseClicked(ImGuiMouseButton.Left) && (isBoxHovered || isListHovered))
         {
             dragged = isBoxHovered ? Dragged.Box : Dragged.List;
             grabbedAt = mouse - (isBoxHovered ? box : list).Position;
@@ -111,37 +108,78 @@ internal sealed class PlacementEditor(SearchPlacement placement, ResultList samp
         save();
     }
 
-    private bool DrawBox(Frame box)
+    private void DrawToolbar(Frame frame)
     {
-        var isHovered = false;
-        if (PanelWindow.Begin("###CentralSearchBarPlacing", box, ImGuiWindowFlags.NoFocusOnAppearing))
+        if (PanelWindow.Begin("###CentralSearchBarPlacingTools", frame, ImGuiWindowFlags.NoFocusOnAppearing))
         {
-            isHovered = PanelWindow.IsHovered;
             var min = ImGui.GetWindowPos();
-            look.DrawInput(min, min + box.Size, false);
-            Look.Text(BoxLabel, min + (box.Size - ImGui.CalcTextSize(BoxLabel)) / 2, ImGui.GetFontSize(), Look.White);
+            var end = min + frame.Size;
+            look.DrawPanel(min, end);
+
+            if (DrawFollowCheckbox(min + new Vector2(Look.PanelPaddingX * Scale, 0), frame.Size.Y)) ToggleListFollowsBox();
+
+            end.X -= ToolbarPadding * Scale;
+            if (DrawButton("完成", ref end, frame.Size.Y)) Finish();
+            if (DrawButton("恢復預設", ref end, frame.Size.Y)) RestoreDefault();
         }
 
         ImGui.End();
-        return isHovered;
     }
 
-    private static void DrawOutline(Frame frame)
+    private bool DrawFollowCheckbox(Vector2 position, float height)
     {
-        var min = ImGui.GetMainViewport().Pos + frame.Position;
-        var scale = ImGuiHelpers.GlobalScale;
-        ImGui.GetForegroundDrawList().AddRect(min, min + frame.Size, Look.Outline, 4 * scale, ImDrawFlags.None, 2 * scale);
+        const string label = "清單吸附搜尋框";
+        var size = Look.CheckboxSize * Scale;
+        var textSize = ImGui.CalcTextSize(label);
+        ImGui.SetCursorScreenPos(position);
+        var isClicked = ImGui.InvisibleButton(label, new Vector2(size + CheckGap * Scale + textSize.X, height));
+
+        look.DrawCheckbox(position + new Vector2(0, (height - size) / 2), placement.List is null);
+        Look.Text(label, position + new Vector2(size + CheckGap * Scale, (height - textSize.Y) / 2), ImGui.GetFontSize(), HoverColour());
+        return isClicked;
     }
 
-    /// <summary>The label sits on the edge the list grows towards, away from a box the list follows.</summary>
-    private static void DrawListLabel(Frame list, bool growsUp)
+    /// <summary>Draws a button that ends at a corner, and moves the corner to where the next one ends.</summary>
+    private bool DrawButton(string label, ref Vector2 end, float rowHeight)
     {
-        var padding = new Vector2(8, 2) * ImGuiHelpers.GlobalScale;
-        var size = ImGui.CalcTextSize(ListLabel) + 2 * padding;
-        var edge = new Vector2(list.Centre.X, growsUp ? list.Position.Y : list.End.Y);
-        var min = ImGui.GetMainViewport().Pos + edge - size / 2;
-        var draw = ImGui.GetForegroundDrawList();
-        draw.AddRectFilled(min, min + size, Look.Outline, size.Y / 2);
-        draw.AddText(min + padding, Look.OutlineText, ListLabel);
+        var textSize = ImGui.CalcTextSize(label);
+        var size = new Vector2(textSize.X + 2 * ButtonPadding * Scale, Look.ButtonHeight * Scale);
+        var min = new Vector2(end.X - size.X, end.Y - (rowHeight + size.Y) / 2);
+        end.X = min.X - ButtonGap * Scale;
+
+        ImGui.SetCursorScreenPos(min);
+        var isClicked = ImGui.InvisibleButton(label, size);
+        look.DrawButton(min, min + size, ImGui.IsItemHovered());
+        Look.Text(label, min + (size - textSize) / 2, ImGui.GetFontSize(), HoverColour());
+        return isClicked;
+    }
+
+    private static uint HoverColour()
+    {
+        if (!ImGui.IsItemHovered()) return Look.Name;
+
+        ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        return Look.White;
+    }
+
+    /// <summary>Turned off, the list stays where it is now.</summary>
+    private void ToggleListFollowsBox()
+    {
+        placement.List = placement.List is null
+                             ? Placement.ListPlaceOf(ListFrame(SearchLayout.Of(placement)), SearchLayout.Screen)
+                             : null;
+        save();
+    }
+
+    private void RestoreDefault()
+    {
+        placement.Reset();
+        save();
+    }
+
+    private void Finish()
+    {
+        EndDrag();
+        IsOn = false;
     }
 }
