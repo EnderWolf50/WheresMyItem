@@ -42,11 +42,11 @@ dotnet build WheresMyItem/WheresMyItem.csproj -c Release "-p:DalamudLibPath=${DA
 dotnet test WheresMyItem.Tests/WheresMyItem.Tests.csproj
 ```
 
-Last verified 2026-12-29: the build gives no warnings, all 346 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.5.0.0. Not published.
+Last verified 2026-12-29: the build gives no warnings, all 354 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.6.0.0. Not published.
 
 ## Runtime verification
 
-Confirmed in game: 0.1.0.0 loaded as a dev plugin on 2026-12-29 and read its item storage from Allagan Tools (`dalamud.log`). 0.1.1.0 ran there the same day: the user's screenshots show the armoury and the character window dimming the slots that do not match, and showed the burned-out tabs and tinted condition gauges that 0.1.2.0 fixes. 0.1.2.0 ran on 2026-12-29 and the user confirmed its three fixes: the search closes with the last marked window and not before, the armoury's tabs are no longer burned out and tell which hold a match, and the condition gauges keep their colour during and after a search. The user's screenshots of 0.1.3.0 show the box, the list and the placing blocks drawn with the client's textures, and a list longer than its block, which 0.1.4.0 fixes. Nothing else is confirmed yet, and 0.5.0.0, which draws the settings as a plain Dalamud window, has not been checked in game.
+Confirmed in game: 0.1.0.0 loaded as a dev plugin on 2026-12-29 and read its item storage from Allagan Tools (`dalamud.log`). 0.1.1.0 ran there the same day: the user's screenshots show the armoury and the character window dimming the slots that do not match, and showed the burned-out tabs and tinted condition gauges that 0.1.2.0 fixes. 0.1.2.0 ran on 2026-12-29 and the user confirmed its three fixes: the search closes with the last marked window and not before, the armoury's tabs are no longer burned out and tell which hold a match, and the condition gauges keep their colour during and after a search. The user's screenshots of 0.1.3.0 show the box, the list and the placing blocks drawn with the client's textures, and a list longer than its block, which 0.1.4.0 fixes. Nothing else is confirmed yet, and 0.6.0.0, which draws the settings as a plain Dalamud window, has not been checked in game.
 
 Checked outside the game on 2026-12-29: `WheresMyItem/Core/` and `WheresMyItem/Windows/` were run against the `cimgui.dll` the Taiwan Dalamud ships, with made-up items, the client's own textures and a copy of the input handling in `Plugin.cs`, at scale 1 and 2. The box takes the cursor on opening, typed text arrives, Escape, Enter, clicks elsewhere and dragging behave as the README says, and the list wraps, scrolls and draws as designed. The configuration survives a round trip through Dalamud's serializer settings.
 
@@ -68,7 +68,8 @@ Pending:
 - Tag search (`t:`, `j:`, `l:`, `$`) in the box, with half-width and full-width colons.
 - The hotkey working only while a searchable window is open, when that is set.
 - Dragging the search box by its magnifier while searching, and typing on afterwards.
-- The box attached to the window opened last: that it touches the window's edge at the user's interface scale, follows it, and moves on when it closes. A window's frame is its root node's size times its scale, as InventorySearchBar reads it.
+- The box attached to the window used last: that it touches the window's side at the user's interface scale, follows it, and moves to another window when that is clicked or opened. A click is read from the mouse, and where windows overlap from `RaptureAtkUnitManager.FocusedAddon`, whose behaviour is undocumented. A window's frame is its root node's size times its scale, as InventorySearchBar reads it.
+- The box giving the keyboard back when a window opens or on a click elsewhere, so that the game's own keys work.
 - Choosing another hotkey, with no key reaching the game meanwhile, and the choice after a restart.
 - Dragging the box and the list while placing, the toolbar's checkbox and buttons, and both places after a restart and after a change of resolution or scale.
 

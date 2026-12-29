@@ -18,6 +18,7 @@ internal sealed class SearchWindow(
     private const float TextPadding = 4;
 
     private bool focusRequested;
+    private bool releaseRequested;
     private bool selectAll;
     private bool isBoxHovered;
     private bool isTyping;
@@ -32,7 +33,18 @@ internal sealed class SearchWindow(
     public bool IsHovered => isBoxHovered || results.IsHovered;
 
     /// <summary>Puts the cursor in the box with the whole text selected.</summary>
-    public void FocusInput() => focusRequested = selectAll = true;
+    public void FocusInput()
+    {
+        focusRequested = selectAll = true;
+        releaseRequested = false;
+    }
+
+    /// <summary>Takes the cursor out of the box, so that the keys go to the game again. The search stays.</summary>
+    public void ReleaseInput()
+    {
+        focusRequested = false;
+        releaseRequested = true;
+    }
 
     /// <summary>The box as drawn since the last call. Hidden when it was not, so a cutscene never leaves it "focused".</summary>
     public BoxState TakeBoxState()
@@ -49,6 +61,9 @@ internal sealed class SearchWindow(
             SaveMove();
             return;
         }
+
+        if (releaseRequested && isTyping) ImGui.SetWindowFocus((string?)null);
+        releaseRequested = false;
 
         var layout = SearchLayout.Of(placement, windows);
         var width = SearchLayout.Width * Scale;
@@ -93,10 +108,7 @@ internal sealed class SearchWindow(
         {
             hasMoved = true;
             var moved = box with { Position = mouse - grabbedAt - ImGui.GetMainViewport().Pos };
-            if (layout.Window is { } window)
-                placement.Spot = WindowAttachment.SpotOf(moved, window, Scale, SearchLayout.Screen);
-            else
-                placement.Box = Placement.BoxPlaceOf(moved, SearchLayout.Screen);
+            layout.Drop(moved, placement);
         }
 
         if (ImGui.IsItemHovered() || ImGui.IsItemActive())

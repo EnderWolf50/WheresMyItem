@@ -27,20 +27,28 @@ internal readonly record struct SearchLayout(Frame Box, ListRoom List, Frame? Wi
                        placement.List, box, Width * scale, ListGap * scale, ResultList.MinHeight * scale, Screen));
     }
 
-    /// <summary>The same, beside the window opened last when the player wants that and one is open.</summary>
+    /// <summary>The same, beside the window used last when the player wants that and one is open.</summary>
     public static SearchLayout Of(SearchPlacement placement, ShownWindows windows)
     {
-        if (!placement.AttachesToWindows || windows.Latest is not { } window) return Of(placement);
+        var layout = Of(placement);
+        if (!placement.AttachesToWindows || windows.Current is not { } window) return layout;
 
+        var attachment = AttachmentFor(placement);
+        var box = attachment.PlaceBox(placement.BesideWindow, window, [.. windows.Frames]);
+        return new(box, placement.List is null ? attachment.PlaceList(box) : layout.List, window);
+    }
+
+    /// <summary>Remembers where the box was dropped, from the window it is attached to if there is one.</summary>
+    public void Drop(Frame box, SearchPlacement placement)
+    {
+        if (Window is { } window) placement.BesideWindow = AttachmentFor(placement).SpotOf(box, window);
+        else placement.Box = Placement.BoxPlaceOf(box, Screen);
+    }
+
+    private static WindowAttachment AttachmentFor(SearchPlacement placement)
+    {
         var scale = ImGuiHelpers.GlobalScale;
-        var (width, gap) = (Width * scale, ListGap * scale);
-        var box = WindowAttachment.PlaceBox(
-            placement.Spot ?? WindowSpot.Default, window, new Vector2(Width, BoxHeight) * scale, scale, Screen);
-        var beside = placement.List is null
-                         ? WindowAttachment.PlaceList(box, window, windows.Frames, width, gap, EnoughListHeight * scale, Screen)
-                         : null;
-        return new(box,
-                   beside ?? Placement.PlaceList(placement.List, box, width, gap, ResultList.MinHeight * scale, Screen),
-                   window);
+        return new(new Vector2(Width, BoxHeight) * scale, ListGap * scale, EnoughListHeight * scale,
+                   hasList: placement.List is null, scale, Screen);
     }
 }

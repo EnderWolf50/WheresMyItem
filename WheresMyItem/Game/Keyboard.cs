@@ -7,7 +7,7 @@ using FFXIVClientStructs.FFXIV.Client.UI;
 namespace WheresMyItem.Game;
 
 /// <summary>
-/// The keys and the left mouse button held right now. They are read from Windows, because Dalamud clears the game's key
+/// The keys and mouse buttons held right now. They are read from Windows, because Dalamud clears the game's key
 /// state while a text field is active, and tells ImGui only of the clicks on its own windows.
 /// </summary>
 internal sealed unsafe class Keyboard
@@ -23,7 +23,8 @@ internal sealed unsafe class Keyboard
                    Ctrl: IsDown(VirtualKey.CONTROL),
                    Alt: IsDown(VirtualKey.MENU),
                    Shift: IsDown(VirtualKey.SHIFT),
-                   LeftButton: IsDown(VirtualKey.LBUTTON));
+                   LeftButton: IsDown(VirtualKey.LBUTTON),
+                   RightButton: IsDown(VirtualKey.RBUTTON));
     }
 
     /// <summary>What the player holds while choosing a hotkey.</summary>

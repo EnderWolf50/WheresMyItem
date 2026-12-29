@@ -19,7 +19,7 @@ public enum SearchCommand
 }
 
 /// <param name="Key">The hotkey's own key, without its modifiers.</param>
-public readonly record struct KeySample(bool Key, bool Escape, bool Ctrl, bool Alt, bool Shift, bool LeftButton = false);
+public readonly record struct KeySample(bool Key, bool Escape, bool Ctrl, bool Alt, bool Shift, bool LeftButton = false, bool RightButton = false);
 
 /// <param name="SwallowKey">Keep the hotkey's key from the game this frame.</param>
 /// <param name="SwallowEscape">Keep Escape from the game this frame.</param>

@@ -5,81 +5,83 @@ using System.Numerics;
 
 namespace WheresMyItem.Core;
 
-/// <summary>Where the box sits beside a window, at scale 1. By default above the window, in line with its left side.</summary>
-/// <param name="Below">Measured from the window's bottom edge instead of its top one.</param>
-/// <param name="FromRight">Measured from the window's right side, to the box's own right side.</param>
-/// <param name="Shift">How far the box is moved to the right.</param>
-/// <param name="Gap">The space between that edge and the box, negative when the box is over the edge.</param>
-public readonly record struct WindowSpot(bool Below, bool FromRight, float Shift, float Gap)
+/// <summary>Where the player put the box beside a window, at scale 1.</summary>
+/// <param name="Gap">The space between that side of the window and the box, negative when the box is over it.</param>
+/// <param name="Down">How far the box's top is below the window's.</param>
+public readonly record struct WindowSpot(bool OnRight, float Gap, float Down);
+
+/// <summary>
+/// Places the box beside one of the game's windows, level with its top, and the list in line with the box. All sizes are
+/// in pixels.
+/// </summary>
+/// <param name="gap">The space between the window, the box and the list.</param>
+/// <param name="enoughHeight">The least height worth taking for a list.</param>
+/// <param name="hasList">Whether the list follows the box.</param>
+public sealed class WindowAttachment(Vector2 boxSize, float gap, float enoughHeight, bool hasList, float scale, Vector2 screen)
 {
-    public static readonly WindowSpot Default = new(Below: false, FromRight: false, Shift: 0, Gap: 4);
-}
+    public Frame PlaceBox(WindowSpot? spot, Frame window, IReadOnlyCollection<Frame> windows) =>
+        spot is { } chosen ? PlaceAt(chosen, window) : FindRoom(window, windows);
 
-/// <summary>Places the box and the list beside one of the game's windows. All sizes are in pixels.</summary>
-public static class WindowAttachment
-{
-    /// <summary>The box at its spot, or at the same distance from the opposite edge when only that is on the screen.</summary>
-    public static Frame PlaceBox(WindowSpot spot, Frame window, Vector2 size, float scale, Vector2 screen)
-    {
-        var shift = spot.Shift * scale;
-        var gap = spot.Gap * scale;
-        var left = spot.FromRight ? window.End.X - size.X + shift : window.Position.X + shift;
-        var above = window.Position.Y - gap - size.Y;
-        var below = window.End.Y + gap;
-        var (wanted, other) = spot.Below ? (below, above) : (above, below);
-        var top = !IsOnScreen(wanted) && IsOnScreen(other) ? other : wanted;
-        return Placement.KeepOnScreen(new(new(left, top), size), screen);
-
-        bool IsOnScreen(float y) => y >= 0 && y + size.Y <= screen.Y;
-    }
-
-    /// <summary>The spot that puts the box where the frame is, measured from the nearest edges of the window.</summary>
-    public static WindowSpot SpotOf(Frame box, Frame window, float scale, Vector2 screen)
+    /// <summary>The spot that puts the box where the frame is.</summary>
+    public WindowSpot SpotOf(Frame box, Frame window)
     {
         box = Placement.KeepOnScreen(box, screen);
-        var isBelow = box.Centre.Y > window.Centre.Y;
-        var isFromRight = box.Centre.X > window.Centre.X;
-        var shift = isFromRight ? box.End.X - window.End.X : box.Position.X - window.Position.X;
-        var gap = isBelow ? box.Position.Y - window.End.Y : window.Position.Y - box.End.Y;
-        return new(isBelow, isFromRight, shift / scale, gap / scale);
+        var isOnRight = box.Centre.X > window.Centre.X;
+        var distance = isOnRight ? box.Position.X - window.End.X : window.Position.X - box.End.X;
+        return new(isOnRight, distance / scale, (box.Position.Y - window.Position.Y) / scale);
+    }
+
+    /// <summary>The room under the box, or over it when the screen ends too soon.</summary>
+    public ListRoom PlaceList(Frame box)
+    {
+        var top = box.End.Y + gap;
+        var under = Placement.MaxListHeight(screen.Y - top, screen);
+        if (under >= enoughHeight) return new(box.Position.X, top, false, under);
+
+        var bottom = box.Position.Y - gap;
+        return new(box.Position.X, bottom, true, Placement.MaxListHeight(bottom, screen));
+    }
+
+    /// <summary>The player's spot, or the same one on the other side when only that is on the screen.</summary>
+    private Frame PlaceAt(WindowSpot spot, Frame window)
+    {
+        var wanted = Beside(window, spot.OnRight, spot.Gap * scale, spot.Down * scale);
+        var other = Beside(window, !spot.OnRight, spot.Gap * scale, spot.Down * scale);
+        return Placement.KeepOnScreen(!IsAcross(wanted) && IsAcross(other) ? other : wanted, screen);
     }
 
     /// <summary>
-    /// The room for a list next to the box, in the first place that covers no window: away from the window, right of it,
-    /// left of it. When every place covers some window, the first that leaves at least this window free. Null when none does.
+    /// Right beside the window, on the side where the box and a full list cover the least of the windows, the left one if
+    /// both are as good. A side that is not wholly on the screen is only taken when neither is.
     /// </summary>
-    /// <param name="enoughHeight">The least height worth taking.</param>
-    public static ListRoom? PlaceList(
-        Frame box, Frame window, IEnumerable<Frame> windows, float width, float gap, float enoughHeight, Vector2 screen)
+    private Frame FindRoom(Frame window, IReadOnlyCollection<Frame> windows)
     {
-        var isAbove = box.Centre.Y < window.Centre.Y;
-        var right = Math.Max(box.End.X, window.End.X) + gap;
-        var left = Math.Min(box.Position.X, window.Position.X) - gap - width;
-        ListRoom[] rooms =
-        [
-            .. new[]
-            {
-                isAbove ? Up(box.Centre.X - width / 2, box.Position.Y - gap) : Down(box.Centre.X - width / 2, box.End.Y + gap),
-                Beside(right),
-                Beside(left),
-            }.Where(room => room.MaxHeight >= enoughHeight && room.Left >= 0 && room.Left + width <= screen.X),
-        ];
-
-        return FirstClearOf(windows) ?? FirstClearOf([window]);
-
-        // Beside the window the list starts level with the box and grows along the window.
-        ListRoom Beside(float x) => isAbove ? Down(x, box.Position.Y) : Up(x, box.End.Y);
-
-        ListRoom Up(float x, float edge) => new(x, edge, true, Placement.MaxListHeight(edge, screen));
-
-        ListRoom Down(float x, float edge) => new(x, edge, false, Placement.MaxListHeight(screen.Y - edge, screen));
-
-        ListRoom? FirstClearOf(IEnumerable<Frame> frames)
-        {
-            foreach (var room in rooms)
-                if (!frames.Any(frame => Placement.Overlap(room.Fit(new(width, room.MaxHeight)), frame))) return room;
-
-            return null;
-        }
+        Frame[] sides = [Beside(window, false, gap, 0), Beside(window, true, gap, 0)];
+        Frame[] whole = [.. sides.Where(IsAcross)];
+        return (whole.Length > 0 ? whole : sides)
+               .Select(box => Placement.KeepOnScreen(box, screen))
+               .MinBy(box => windows.Sum(other => SharedArea(TakenBy(box), other)));
     }
+
+    private static float SharedArea(Frame a, Frame b)
+    {
+        var size = Vector2.Min(a.End, b.End) - Vector2.Max(a.Position, b.Position);
+        return Math.Max(size.X, 0) * Math.Max(size.Y, 0);
+    }
+
+    /// <summary>The box together with the longest list it can have.</summary>
+    private Frame TakenBy(Frame box)
+    {
+        if (!hasList) return box;
+
+        var room = PlaceList(box);
+        var list = room.Fit(new(boxSize.X, room.MaxHeight));
+        var start = Vector2.Min(box.Position, list.Position);
+        return new(start, Vector2.Max(box.End, list.End) - start);
+    }
+
+    private Frame Beside(Frame window, bool onRight, float distance, float down) => new(
+        new(onRight ? window.End.X + distance : window.Position.X - distance - boxSize.X, window.Position.Y + down), boxSize);
+
+    private bool IsAcross(Frame box) => box.Position.X >= 0 && box.End.X <= screen.X;
 }

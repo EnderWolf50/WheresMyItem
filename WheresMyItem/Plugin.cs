@@ -41,6 +41,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly SearchHotkeys hotkeys = new();
     private readonly HotkeyCapture hotkeyCapture = new();
     private readonly AutoClose autoClose = new();
+    private readonly InputRelease inputRelease = new();
     private readonly Keyboard keyboard = new();
 
     private TimeSpan retainerNamesDueAt;
@@ -111,7 +112,7 @@ public sealed class Plugin : IDalamudPlugin
         try
         {
             var now = TimeSpan.FromMilliseconds(Environment.TickCount64);
-            shownWindows.Update(gameWindows.Shown());
+            shownWindows.Update(gameWindows.Shown(), gameWindows.Focused());
             if (hotkeyCapture.IsOn) CaptureHotkey();
             else if (clientState.IsLoggedIn) HandleInput();
 
@@ -162,6 +163,8 @@ public sealed class Plugin : IDalamudPlugin
         if (placementEditor.IsOn) return;
 
         var keys = keyboard.Read(config.Hotkey);
+        shownWindows.Point(
+            keys.LeftButton, ImGui.GetIO().WantCaptureMouse ? null : ImGui.GetMousePos() - ImGui.GetMainViewport().Pos);
         var box = window.TakeBoxState();
         var typingElsewhere = Keyboard.IsGameTextInputActive() || ImGui.GetIO().WantTextInput;
         var decision = hotkeys.Update(keys, config.Hotkey, box, typingElsewhere, canOpen: shownWindows.Any || !config.OnlyWithWindows);
@@ -179,6 +182,7 @@ public sealed class Plugin : IDalamudPlugin
                 break;
         }
 
+        if (inputRelease.Releases(keys.LeftButton || keys.RightButton, window.IsHovered, shownWindows.HasOpened)) window.ReleaseInput();
         if (autoClose.Closes(keys.LeftButton, box, window.IsHovered, shownWindows.Any)) session.Close();
     }
 

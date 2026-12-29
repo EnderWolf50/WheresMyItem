@@ -15,6 +15,24 @@ internal sealed unsafe class GameWindows(IGameGui gameGui)
     public (string Name, Frame Frame)[] Shown() =>
         [.. WindowLayout.All.Where(window => IsShown(window.Addon)).Select(window => (window.Addon, FrameOf(window.Addon)))];
 
+    /// <summary>The one of those windows the game has focused, itself or one of its grids, or null.</summary>
+    public string? Focused()
+    {
+        var manager = RaptureAtkUnitManager.Instance();
+        var focused = manager == null ? null : manager->FocusedAddon;
+        if (focused == null) return null;
+
+        foreach (var window in WindowLayout.All)
+        {
+            if (Address(window.Addon) == focused) return window.Addon;
+
+            foreach (var grid in window.GridAddons)
+                if (IsShown(window.Addon) && Address(grid) == focused) return window.Addon;
+        }
+
+        return null;
+    }
+
     /// <summary>Whether the window is on screen, which it can be some frames before its nodes are loaded.</summary>
     public bool IsShown(string name)
     {

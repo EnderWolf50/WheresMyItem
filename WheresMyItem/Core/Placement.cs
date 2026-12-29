@@ -12,6 +12,9 @@ public readonly record struct Frame(Vector2 Position, Vector2 Size)
     public Vector2 End => Position + Size;
 
     public Vector2 Centre => Position + Size / 2;
+
+    public bool Contains(Vector2 point) =>
+        point.X >= Position.X && point.X < End.X && point.Y >= Position.Y && point.Y < End.Y;
 }
 
 /// <summary>Where the player put the box and the list.</summary>
@@ -26,16 +29,16 @@ public sealed class SearchPlacement
     /// </summary>
     public ScreenPoint? List { get; set; }
 
-    /// <summary>Whether the box sits beside the window opened last, while there is one.</summary>
+    /// <summary>Whether the box sits beside the window used last, while there is one.</summary>
     public bool AttachesToWindows { get; set; }
 
-    /// <summary>Where it sits there, or null for the default spot.</summary>
-    public WindowSpot? Spot { get; set; }
+    /// <summary>Where it sits there, or null for wherever there is room.</summary>
+    public WindowSpot? BesideWindow { get; set; }
 
     public void Reset()
     {
         Box = List = null;
-        Spot = null;
+        BesideWindow = null;
     }
 }
 
@@ -129,7 +132,7 @@ public static class Placement
 
     private static bool IsInLowerHalf(float y, Vector2 screen) => y > screen.Y / 2;
 
-    public static bool Overlap(Frame a, Frame b) =>
+    private static bool Overlap(Frame a, Frame b) =>
         a.Position.X < b.End.X && b.Position.X < a.End.X && a.Position.Y < b.End.Y && b.Position.Y < a.End.Y;
 
     public static Frame KeepOnScreen(Frame frame, Vector2 screen) => frame with
