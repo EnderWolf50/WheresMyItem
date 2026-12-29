@@ -45,7 +45,7 @@ internal sealed class SettingsWindow : Window
         // Escape then cancels the choice and must not also close the window.
         RespectCloseHotkey = !isCapturing;
 
-        var shown = isCapturing && capture.Chosen is null ? "請按鍵" : describe(capture.Chosen ?? hotkey());
+        var shown = isCapturing && capture.Chosen is null ? "請輸入" : describe(capture.Chosen ?? hotkey());
         if (DrawRow("快捷鍵", $"{shown}###hotkey"))
         {
             if (isCapturing) capture.Cancel();
