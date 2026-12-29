@@ -22,10 +22,12 @@ public class WindowSettlingTests
     public void AnOpeningWindowIsHeldBackUntilItStaysInOnePlace()
     {
         Assert.Null(At(0, Corner, isLoaded: false));
+        Assert.True(settling.HasOpened);
         Assert.Null(At(100, Corner));
         Assert.Null(At(110, Moving));
         Assert.Null(At(120, Place));
         Assert.True(settling.IsAnyOpening);
+        Assert.False(settling.HasOpened);
 
         Assert.Null(At(160, Place));
         Assert.Equal(Place, At(170, Place));

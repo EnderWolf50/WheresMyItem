@@ -137,11 +137,11 @@ internal sealed class PlacementEditor(SearchPlacement placement, Look look, Acti
         return isClicked;
     }
 
-    /// <summary>Turned off, the list stays where it is now.</summary>
+    /// <summary>Turned off, the list's block stays where it is now.</summary>
     private void ToggleListFollowsBox()
     {
         placement.List = placement.List is null
-                             ? Placement.ListPlaceOf(SearchLayout.Of(placement).List, SearchLayout.Width * Scale, SearchLayout.Screen)
+                             ? Placement.ListPlaceOf(ListFrame(SearchLayout.Of(placement)), SearchLayout.Screen)
                              : null;
         save();
     }

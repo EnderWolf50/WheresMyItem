@@ -32,17 +32,23 @@ public sealed class SearchHotkeys
     private bool ownsKey;
     private bool ownsEscape;
 
+    /// <summary>Notes the keys without acting on them, so that a key let go meanwhile is not still taken as ours.</summary>
+    public void Watch(KeySample keys)
+    {
+        previous = keys;
+        ownsKey &= keys.Key;
+        ownsEscape &= keys.Escape;
+    }
+
     /// <param name="canOpen">Whether the hotkey may open a closed search. If not, the game gets the key.</param>
     /// <param name="typingElsewhere">The game's text input or another plugin's text field has the keyboard.</param>
     public HotkeyDecision Update(KeySample keys, Hotkey hotkey, BoxState box, bool typingElsewhere, bool canOpen = true)
     {
         var keyPressed = keys.Key && !previous.Key;
         var escapePressed = keys.Escape && !previous.Escape;
-        previous = keys;
 
         // A key we acted on stays ours until it is let go, or the game would take the rest of the press as its own.
-        ownsKey &= keys.Key;
-        ownsEscape &= keys.Escape;
+        Watch(keys);
 
         var command = SearchCommand.None;
         if (box == BoxState.Focused || !typingElsewhere)

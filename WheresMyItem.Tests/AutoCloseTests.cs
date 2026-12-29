@@ -15,41 +15,50 @@ public class AutoCloseTests
     [InlineData(BoxState.Focused, false, true, false)] // a window with marked items is open
     public void ALeftPressElsewhereClosesOnlyWhenNoWindowIsBeingSearched(
         BoxState box, bool overSearch, bool windowShown, bool closes) =>
-        Assert.Equal(closes, autoClose.Closes(leftDown: true, box, overSearch, windowShown));
+        Assert.Equal(closes, autoClose.Closes(leftDown: true, searching: true, box, overSearch, windowShown));
 
     [Fact]
     public void APressThatStartedInsideStaysInsideWhereverItIsDragged()
     {
-        autoClose.Closes(true, BoxState.Focused, overSearch: true, windowShown: false);
+        autoClose.Closes(true, true, BoxState.Focused, overSearch: true, windowShown: false);
 
-        Assert.False(autoClose.Closes(true, BoxState.Focused, overSearch: false, windowShown: false));
-        Assert.False(autoClose.Closes(false, BoxState.Focused, overSearch: false, windowShown: false));
-        Assert.True(autoClose.Closes(true, BoxState.Focused, overSearch: false, windowShown: false));
+        Assert.False(autoClose.Closes(true, true, BoxState.Focused, overSearch: false, windowShown: false));
+        Assert.False(autoClose.Closes(false, true, BoxState.Focused, overSearch: false, windowShown: false));
+        Assert.True(autoClose.Closes(true, true, BoxState.Focused, overSearch: false, windowShown: false));
     }
 
     [Fact]
     public void AButtonHeldSinceBeforeTheSearchOpenedDoesNotCloseIt()
     {
-        autoClose.Closes(true, BoxState.Hidden, false, false);
+        autoClose.Closes(true, false, BoxState.Hidden, false, false);
 
-        Assert.False(autoClose.Closes(true, BoxState.Focused, false, false));
+        Assert.False(autoClose.Closes(true, true, BoxState.Focused, false, false));
     }
 
     [Fact]
     public void ClosingTheLastSearchedWindowClosesTheSearchOnce()
     {
-        autoClose.Closes(false, BoxState.Focused, overSearch: false, windowShown: true);
+        autoClose.Closes(false, true, BoxState.Focused, overSearch: false, windowShown: true);
 
-        Assert.True(autoClose.Closes(false, BoxState.Unfocused, overSearch: true, windowShown: false));
-        Assert.False(autoClose.Closes(false, BoxState.Focused, overSearch: false, windowShown: false));
+        Assert.True(autoClose.Closes(false, true, BoxState.Unfocused, overSearch: true, windowShown: false));
+        Assert.False(autoClose.Closes(false, true, BoxState.Focused, overSearch: false, windowShown: false));
     }
 
     [Fact]
     public void AWindowClosedBeforeTheSearchOpenedDoesNotCloseIt()
     {
-        autoClose.Closes(false, BoxState.Hidden, false, windowShown: true);
-        autoClose.Closes(false, BoxState.Hidden, false, windowShown: false);
+        autoClose.Closes(false, false, BoxState.Hidden, false, windowShown: true);
+        autoClose.Closes(false, false, BoxState.Hidden, false, windowShown: false);
 
-        Assert.False(autoClose.Closes(false, BoxState.Focused, false, windowShown: false));
+        Assert.False(autoClose.Closes(false, true, BoxState.Focused, false, windowShown: false));
+    }
+
+    [Fact]
+    public void TheLastWindowMayCloseWhileTheInterfaceIsNotDrawn()
+    {
+        autoClose.Closes(false, true, BoxState.Unfocused, false, windowShown: true);
+
+        Assert.True(autoClose.Closes(false, true, BoxState.Hidden, false, windowShown: false));
+        Assert.False(autoClose.Closes(true, true, BoxState.Hidden, false, windowShown: false));
     }
 }

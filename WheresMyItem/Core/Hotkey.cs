@@ -3,7 +3,7 @@ namespace WheresMyItem.Core;
 /// <param name="Key">The Windows virtual-key code.</param>
 public readonly record struct Hotkey(int Key, bool Ctrl, bool Alt, bool Shift)
 {
-    private const int F1 = 0x70, F4 = 0x73, F24 = 0x87;
+    private const int F1 = 0x70, F4 = 0x73, F12 = 0x7B;
 
     public static readonly Hotkey Default = new('F', Ctrl: true, Alt: false, Shift: true);
 
@@ -13,12 +13,12 @@ public readonly record struct Hotkey(int Key, bool Ctrl, bool Alt, bool Shift)
     /// </summary>
     public bool IsUsable()
     {
-        if (Key is >= F1 and <= F24) return !(Alt && Key == F4);
+        if (Key is >= F1 and <= F12) return !(Alt && Key == F4);
         if (!Ctrl && !Alt) return false;
-        if (this is { Ctrl: true, Alt: false } && (char)Key is 'A' or 'C' or 'V' or 'X' or 'Y' or 'Z') return false;
+        if (Key is >= 0x21 and <= 0x28 or 0x2D or 0x2E) return Alt; // paging, arrows, insert, delete
+        if (!Alt && (char)Key is 'A' or 'C' or 'V' or 'X' or 'Y' or 'Z') return false;
 
-        return Key is >= 0x20 and <= 0x28 // space, paging and arrows
-            or 0x2D or 0x2E // insert, delete
+        return Key is 0x20 // space
             or >= '0' and <= '9'
             or >= 'A' and <= 'Z'
             or >= 0x60 and <= 0x6F // number pad
@@ -49,7 +49,11 @@ public sealed class HotkeyCapture
         Chosen = null;
     }
 
-    public void Cancel() => IsOn = false;
+    public void Cancel()
+    {
+        IsOn = false;
+        Chosen = null;
+    }
 
     /// <summary>The new hotkey, in the frame its keys are let go.</summary>
     public Hotkey? Update(HeldKeys keys)

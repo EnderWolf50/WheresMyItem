@@ -17,8 +17,12 @@ internal sealed class SearchWindow(
     /// <summary>The room between the handle and the text, at scale 1.</summary>
     private const float TextPadding = 4;
 
+    /// <summary>How long the field may take to get the focus it was given, in frames.</summary>
+    private const int FocusDelay = 3;
+
     private bool focusRequested;
     private bool releaseRequested;
+    private int framesToFocus;
     private bool selectAll;
     private bool isBoxHovered;
     private bool isTyping;
@@ -62,8 +66,9 @@ internal sealed class SearchWindow(
             return;
         }
 
+        // While the field is still about to take the focus there is nothing to release yet.
         if (releaseRequested && isTyping) ImGui.SetWindowFocus((string?)null);
-        releaseRequested = false;
+        if (isTyping || framesToFocus == 0) releaseRequested = false;
 
         var layout = SearchLayout.Of(placement, windows);
         var width = SearchLayout.Width * Scale;
@@ -147,6 +152,7 @@ internal sealed class SearchWindow(
                                  .Push(ImGuiCol.Text, Look.White)
                                  .Push(ImGuiCol.TextDisabled, Look.Note);
 
+        framesToFocus = focusRequested ? FocusDelay : Math.Max(framesToFocus - 1, 0);
         if (focusRequested) ImGui.SetKeyboardFocusHere();
         focusRequested = false;
 

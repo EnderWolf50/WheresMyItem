@@ -84,4 +84,19 @@ public class WindowAttachmentTests
 
         Vector2 Place(Frame window) => Attachment().PlaceBox(spot, window, [window]).Position;
     }
+
+    [Fact]
+    public void ABoxDroppedAtTheScreensEdgeStaysThereAtAnyScale()
+    {
+        for (var scale = 0.8f; scale < 3; scale += 0.01f)
+        for (var x = 250; x < 500; x += 7)
+        {
+            var window = At(x, 100, 331.2f, 300);
+            var dropped = At(0, 100, 200, 40);
+
+            var spot = Attachment(scale: scale).SpotOf(dropped, window);
+
+            Assert.Equal(0, Attachment(scale: scale).PlaceBox(spot, window, [window]).Position.X, 0.01f);
+        }
+    }
 }

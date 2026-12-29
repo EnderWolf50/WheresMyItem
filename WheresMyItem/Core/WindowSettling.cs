@@ -20,10 +20,15 @@ public sealed class WindowSettling
     /// <summary>Whether a window is being held back.</summary>
     public bool IsAnyOpening => entries.Values.Any(entry => !entry.IsSettled);
 
+    /// <summary>Whether the last <see cref="Update"/> found a window that was not there before.</summary>
+    public bool HasOpened { get; private set; }
+
     /// <summary>The windows that are in their place.</summary>
     public (string Name, Frame Frame)[] Update(IEnumerable<OpenWindow> windows, TimeSpan now)
     {
+        var known = entries;
         entries = windows.ToDictionary(window => window.Name, window => Next(window, now));
+        HasOpened = entries.Keys.Any(name => !known.ContainsKey(name));
         return [.. entries.Where(entry => entry.Value.IsSettled).Select(entry => (entry.Key, entry.Value.Frame))];
     }
 

@@ -119,7 +119,17 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows)
         var addon = windows.Find(WindowLayout.RetainerList);
         var list = addon == null ? null : addon->GetComponentListById(RetainerRowsNodeId);
         var retainers = RetainerManager.Instance();
-        if (list == null || list->ItemRendererList == null || retainers == null) return;
+        if (list == null) return;
+
+        // A row that is not in use now may be one we dimmed, and the list would show it again.
+        if (dimmed is null)
+        {
+            for (var i = 0; i < list->UldManager.NodeListCount; i++)
+                if (list->UldManager.NodeList[i] != null) tint.Set(list->UldManager.NodeList[i], null);
+            return;
+        }
+
+        if (list->ItemRendererList == null || retainers == null) return;
 
         for (var i = 0; i < list->ListLength; i++)
         {
@@ -127,7 +137,7 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows)
             if (row == null || row->OwnerNode == null) continue;
 
             var retainer = row->ListItemIndex < 0 ? null : retainers->GetRetainerBySortedIndex((uint)row->ListItemIndex);
-            var dim = addon->IsVisible && retainer != null && dimmed?.Contains(retainer->RetainerId) == true;
+            var dim = addon->IsVisible && retainer != null && dimmed.Contains(retainer->RetainerId);
             tint.Set((AtkResNode*)row->OwnerNode, dim ? DimmedTab : null);
         }
     }

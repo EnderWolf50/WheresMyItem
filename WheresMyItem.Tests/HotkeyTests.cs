@@ -20,6 +20,12 @@ public class HotkeyTests
     [InlineData(0x73, false, true, false, false)] // Alt+F4
     [InlineData(0x73, false, false, false, true)]
     [InlineData(0x0D, true, false, false, false)] // Enter
+    [InlineData(0x7B, false, false, false, true)] // F12
+    [InlineData(0x7C, false, false, false, false)] // F13
+    [InlineData(0x25, true, false, false, false)] // Ctrl+Left moves by a word
+    [InlineData(0x2E, true, false, true, false)] // Ctrl+Shift+Delete
+    [InlineData(0x25, false, true, false, true)]
+    [InlineData(0x20, true, false, false, true)]
     [InlineData(0, false, false, false, false)]
     public void OnlyCombinationsThatDoNotGetInTheWayAreUsable(int key, bool ctrl, bool alt, bool shift, bool usable) =>
         Assert.Equal(usable, new Hotkey(key, ctrl, alt, shift).IsUsable());
@@ -63,6 +69,17 @@ public class HotkeyTests
         Assert.True(capture.IsOn);
 
         Assert.Null(capture.Update(new('G', false, true, false, false)));
+        Assert.False(capture.IsOn);
+    }
+
+    [Fact]
+    public void CancellingForgetsTheHeldCombination()
+    {
+        capture.Start();
+        capture.Update(new('G', false, true, false, false));
+        capture.Cancel();
+
+        Assert.Null(capture.Chosen);
         Assert.False(capture.IsOn);
     }
 

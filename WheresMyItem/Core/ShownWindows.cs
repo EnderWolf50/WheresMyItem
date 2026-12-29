@@ -16,9 +16,6 @@ public sealed class ShownWindows
 
     public bool Any { get; private set; }
 
-    /// <summary>Whether the last <see cref="Update"/> found a window that was not there before.</summary>
-    public bool HasOpened { get; private set; }
-
     /// <summary>The window opened, focused or clicked last, or null when there has been none yet.</summary>
     public Frame? Current => shown.Count > 0 ? shown[^1].Frame : null;
 
@@ -28,7 +25,6 @@ public sealed class ShownWindows
     public void Update(IReadOnlyList<(string Name, Frame Frame)> now, string? focusedNow)
     {
         var known = Any ? shown.Select(window => window.Name).ToList() : [];
-        HasOpened = now.Any(window => !known.Contains(window.Name));
         Any = now.Count > 0;
         if (Any) shown = [.. now.OrderBy(window => known.IndexOf(window.Name) is var at && at < 0 ? known.Count : at)];
 

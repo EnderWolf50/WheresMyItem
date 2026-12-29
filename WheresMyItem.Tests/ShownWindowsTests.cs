@@ -29,11 +29,9 @@ public class ShownWindowsTests
     public void AWindowThatOpensIsTheCurrentOneUntilItCloses()
     {
         ShowBoth();
-        Assert.True(windows.HasOpened);
         Assert.Equal(Bag.Item2, windows.Current);
 
         windows.Update([Bag, Armoury], null);
-        Assert.False(windows.HasOpened);
         Assert.Equal(Bag.Item2, windows.Current);
 
         windows.Update([Armoury], null);
@@ -52,7 +50,6 @@ public class ShownWindowsTests
         Assert.Equal(2, windows.Frames.Count());
 
         windows.Update([Armoury], null);
-        Assert.True(windows.HasOpened);
         Assert.Equal([Armoury.Item2], windows.Frames);
     }
 

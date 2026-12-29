@@ -130,7 +130,8 @@ public sealed class Plugin : IDalamudPlugin
                         busy: gameWindows.IsShown(TalkWindow) || Busy.Any(flag => condition[flag]), now);
             shownWindows.Update(windowSettling.Update(gameWindows.Shown(bell.IsOn), now), gameWindows.Focused());
             if (hotkeyCapture.IsOn) CaptureHotkey();
-            else if (clientState.IsLoggedIn) HandleInput();
+            else if (clientState.IsLoggedIn && !placementEditor.IsOn) HandleInput();
+            else hotkeys.Watch(keyboard.Read(config.Hotkey));
 
             if (clientState.IsLoggedIn)
             {
@@ -166,6 +167,7 @@ public sealed class Plugin : IDalamudPlugin
     private void CaptureHotkey()
     {
         // The game must not act on the keys pressed for the setting.
+        hotkeys.Watch(keyboard.Read(config.Hotkey));
         var chosen = hotkeyCapture.Update(keyboard.ReadHeld());
         keyState.ClearAll();
         if (chosen is not { } hotkey) return;
@@ -176,16 +178,15 @@ public sealed class Plugin : IDalamudPlugin
 
     private void HandleInput()
     {
-        if (placementEditor.IsOn) return;
-
         var keys = keyboard.Read(config.Hotkey);
         shownWindows.Point(
             keys.LeftButton, ImGui.GetIO().WantCaptureMouse ? null : ImGui.GetMousePos() - ImGui.GetMainViewport().Pos);
         // A retainer talks between the bell's windows, and the search must last until the next one.
-        var canMark = shownWindows.Any || windowSettling.IsAnyOpening || bell.IsOn;
+        var isWindowOpen = shownWindows.Any || windowSettling.IsAnyOpening;
+        var canMark = isWindowOpen || bell.IsOn;
         var box = window.TakeBoxState();
         var typingElsewhere = Keyboard.IsGameTextInputActive() || ImGui.GetIO().WantTextInput;
-        var decision = hotkeys.Update(keys, config.Hotkey, box, typingElsewhere, canOpen: canMark || !config.OnlyWithWindows);
+        var decision = hotkeys.Update(keys, config.Hotkey, box, typingElsewhere, canOpen: isWindowOpen || !config.OnlyWithWindows);
 
         if (decision.SwallowKey && keyState.IsVirtualKeyValid(config.Hotkey.Key)) keyState[config.Hotkey.Key] = false;
         if (decision.SwallowEscape) keyState[VirtualKey.ESCAPE] = false;
@@ -200,8 +201,9 @@ public sealed class Plugin : IDalamudPlugin
                 break;
         }
 
-        if (inputRelease.Releases(keys.LeftButton || keys.RightButton, window.IsHovered, shownWindows.HasOpened)) window.ReleaseInput();
-        if (autoClose.Closes(keys.LeftButton, box, window.IsHovered, canMark))
+        if (inputRelease.Releases(keys.LeftButton || keys.RightButton, window.IsHovered, windowSettling.HasOpened) && decision.Command != SearchCommand.Focus)
+            window.ReleaseInput();
+        if (autoClose.Closes(keys.LeftButton, session.IsOpen, box, window.IsHovered, canMark))
         {
             log.Information("Closed the search: no window left, click {Click}, conditions {Conditions}", keys.LeftButton,
                             string.Join(", ", Enum.GetValues<ConditionFlag>().Where(flag => condition[flag]).Distinct()));

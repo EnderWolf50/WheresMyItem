@@ -20,6 +20,15 @@ public class SearchHotkeysTests
         Assert.Equal(new(command, SwallowKey: true, SwallowEscape: false), hotkeys.Update(CtrlF, Hotkey, box, false));
 
     [Fact]
+    public void AKeyLetGoWhileOnlyWatchedIsTheGamesAgain()
+    {
+        hotkeys.Update(CtrlF, Hotkey, BoxState.Hidden, false);
+        hotkeys.Watch(None);
+
+        Assert.Equal(default, hotkeys.Update(FAlone, Hotkey, BoxState.Hidden, false));
+    }
+
+    [Fact]
     public void HoldingCtrlFActsOnceAndSwallowsFUntilItIsReleased()
     {
         hotkeys.Update(CtrlF, Hotkey, BoxState.Hidden, false);

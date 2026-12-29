@@ -83,5 +83,6 @@ public sealed class WindowAttachment(Vector2 boxSize, float gap, float enoughHei
     private Frame Beside(Frame window, bool onRight, float distance, float down) => new(
         new(onRight ? window.End.X + distance : window.Position.X - distance - boxSize.X, window.Position.Y + down), boxSize);
 
-    private bool IsAcross(Frame box) => box.Position.X >= 0 && box.End.X <= screen.X;
+    /// <summary>Whether the box is on the screen from side to side, but for what turning a spot into pixels rounds off.</summary>
+    private bool IsAcross(Frame box) => box.Position.X >= -0.5f && box.End.X <= screen.X + 0.5f;
 }

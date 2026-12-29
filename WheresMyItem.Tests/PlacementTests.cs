@@ -191,15 +191,17 @@ public class PlacementTests
     [InlineData(0.6f)]
     [InlineData(0.9f)]
     [InlineData(0.2f)]
-    public void AListTakenOffTheBoxKeepsItsRoom(float boxBottom)
+    [InlineData(0.49f)] // near the middle the list is on one side of it and the box on the other
+    [InlineData(0.53f)]
+    public void AFullListTakenOffTheBoxStaysWhereItIs(float boxBottom)
     {
         var following = List(null, box: new(0.5f, boxBottom));
+        var frame = following.Fit(new(ListSize.X, following.MaxHeight));
 
-        var room = List(Placement.ListPlaceOf(following, ListSize.X, Screen));
+        var room = List(Placement.ListPlaceOf(frame, Screen));
 
-        Assert.Equal(following.GrowsUp, room.GrowsUp);
-        Assert.Equal(following.Left, room.Left, 0.01f);
-        Assert.Equal(following.Edge, room.Edge, 0.01f);
-        Assert.Equal(following.MaxHeight, room.MaxHeight, 0.01f);
+        var kept = room.Fit(frame.Size);
+        Assert.Equal(frame.Position.X, kept.Position.X, 0.01f);
+        Assert.Equal(frame.Position.Y, kept.Position.Y, 0.01f);
     }
 }
