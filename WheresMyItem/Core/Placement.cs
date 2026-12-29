@@ -30,7 +30,7 @@ public sealed class SearchPlacement
     public ScreenPoint? List { get; set; }
 
     /// <summary>Whether the box sits beside the window used last, once there has been one.</summary>
-    public bool AttachesToWindows { get; set; }
+    public bool AttachesToWindows { get; set; } = true;
 
     /// <summary>Where it sits there, or null for wherever there is room.</summary>
     public WindowSpot? BesideWindow { get; set; }

@@ -201,6 +201,13 @@ public sealed class Plugin : IDalamudPlugin
                 break;
         }
 
+        if (!session.IsOpen && decision.Command == SearchCommand.None
+            && AutoOpen.Opens(windowSettling.JustSettled, config.OpensWithShops, config.OpensWithStorages))
+        {
+            session.Open();
+            window.ShowUnfocused();
+        }
+
         if (inputRelease.Releases(keys.LeftButton || keys.RightButton, window.IsHovered, windowSettling.HasOpened) && decision.Command != SearchCommand.Focus)
             window.ReleaseInput();
         if (autoClose.Closes(keys.LeftButton, session.IsOpen, box, window.IsHovered, canMark))

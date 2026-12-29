@@ -10,7 +10,8 @@ internal static class PanelWindow
 {
     private const ImGuiWindowFlags Bare =
         ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoMove
-        | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoDocking;
+        | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoDocking
+        | ImGuiWindowFlags.NoFocusOnAppearing;
 
     /// <summary>True while the pointer is over the current window or its children, even if a text field is active.</summary>
     public static bool IsHovered =>

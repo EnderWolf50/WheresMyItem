@@ -18,5 +18,11 @@ public sealed class Configuration : IPluginConfiguration
     public Hotkey Hotkey = Hotkey.Default;
 
     /// <summary>The hotkey opens the search only while a window it marks items in is on screen.</summary>
-    public bool OnlyWithWindows;
+    public bool OnlyWithWindows = true;
+
+    /// <summary>The search opens by itself with a shop.</summary>
+    public bool OpensWithShops;
+
+    /// <summary>The search opens by itself with any other window it marks items in.</summary>
+    public bool OpensWithStorages;
 }

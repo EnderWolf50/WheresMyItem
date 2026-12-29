@@ -36,6 +36,7 @@ There is no base to differ from. What the source files do not explain:
 - `WheresMyItem/Core/Hotkey.cs`: the hotkey is a Windows virtual-key code with its modifiers, Ctrl+Shift+F by default. A configuration from before 0.1.4.0 has none and gets the default. While the player chooses one, every key is cleared from the game's key state.
 - `WheresMyItem/Core/Placement.cs`, `WheresMyItem/Windows/PlacementEditor.cs`: the player places the box and the list as two blocks, with a toolbar that keeps clear of both. The list's block is all the room a long list takes, 40% of the screen's height. A place is a fraction of the screen, stored in the configuration when a drag ends; a configuration of 0.1.0.0 has none and gets the default.
 - `WheresMyItem/Core/ItemNames.cs`, `WheresMyItem/Game/WindowHighlighter.cs`, the shop windows (`WindowLayout.Shops`): a row is recognised by the item name it shows, not by the window's `AtkValues`, whose offsets moved between game 7.3 and 7.5 (ICE's `ICE/Utilities/ShopExchangeItem.cs` carries both). A name cut off with `…` stands for every item that starts that way. A row without a known name, such as a category heading, is never dimmed. In the Taiwan client's `ui/uld/` files the lists are node 16 and 17 of `Shop`, 20 of `ShopExchangeCurrency` and `ShopExchangeItem`, 19 of `InclusionShop`, 57 of `GrandCompanyExchange` and 7 of `FreeShop`; the code finds them by component kind instead. There is no `FreeCompanyCreditShop.uld`, so that window's name rests on ECommons and AutoRetainer alone. `electr0sheep/ItemVendorLocation` (`HighlightMenus.cs`) is the source for names being cut off in lists. The log gets one line per shop window with how many rows named an item. Category tabs and drop-downs are not marked. Rows are faded by opacity (`NodeTint.Fade`): with the tint used elsewhere, 0.8.0.0 left the item names at full brightness in game, presumably because their text carries its own colours.
+- `WheresMyItem/Core/AutoOpen.cs`: the search opens by itself once a window has settled (`WindowSettling.JustSettled`), not when it appears, so that an attached box does not flash at its old place. It never takes the keyboard, hence `NoFocusOnAppearing` on every panel. Both settings are off by default. Since 0.9.0.0 `OnlyWithWindows` and `AttachesToWindows` are on by default; a saved configuration keeps its own values.
 
 Taiwan client terms, read from the `Addon` sheet of the installed client (`ffxivgame.ver` 2026.11.05.0000.0000, language `TraditionalChinese`): 鞍囊1 (row 884), 鞍囊2 (row 885), 公會儲物櫃, 倉庫, 庭具, 傢俱, 出售中, 裝備中, 收藏櫃, 投影台, 靈魂水晶.
 
@@ -46,7 +47,7 @@ dotnet build WheresMyItem/WheresMyItem.csproj -c Release "-p:DalamudLibPath=${DA
 dotnet test WheresMyItem.Tests/WheresMyItem.Tests.csproj
 ```
 
-Last verified 2026-12-29: the build gives no warnings, all 390 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.8.1.0. Published as 0.8.1.1, the home repository's patch number added.
+Last verified 2026-12-29: the build gives no warnings, all 402 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.9.0.0. The published version is 0.8.1.1 (0.8.1.0 with the home repository's patch number added); 0.9.0.0 waits for its in-game check.
 
 ## Runtime verification
 
@@ -62,6 +63,7 @@ Reviewed on 2026-12-29 by three independent agents before publishing; 0.7.7.0 fi
 
 Pending:
 
+- The search opens by itself with a shop or another window, when that is set, without taking the keyboard, and not again after it was closed while the window stays.
 - Each shop window dims the right rows, also after scrolling and changing category, gets its colours back, and takes the attached box.
 - The plugin unloads and survives a logout, and every window has its own colours afterwards.
 - Dimmed slots and dimmed tabs are the right ones in each layout: normal, large and expanded bags, armoury, saddlebag (both tabs, also when opened from the summoning bell as `InventoryBuddy2`), and both retainer layouts.

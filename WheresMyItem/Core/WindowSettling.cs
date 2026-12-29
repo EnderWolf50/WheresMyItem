@@ -23,12 +23,16 @@ public sealed class WindowSettling
     /// <summary>Whether the last <see cref="Update"/> found a window that was not there before.</summary>
     public bool HasOpened { get; private set; }
 
+    /// <summary>The windows the last <see cref="Update"/> found in their place for the first time since they opened.</summary>
+    public IReadOnlyList<string> JustSettled { get; private set; } = [];
+
     /// <summary>The windows that are in their place.</summary>
     public (string Name, Frame Frame)[] Update(IEnumerable<OpenWindow> windows, TimeSpan now)
     {
         var known = entries;
         entries = windows.ToDictionary(window => window.Name, window => Next(window, now));
         HasOpened = entries.Keys.Any(name => !known.ContainsKey(name));
+        JustSettled = [.. entries.Where(entry => entry.Value.IsSettled && !known.GetValueOrDefault(entry.Key).IsSettled).Select(entry => entry.Key)];
         return [.. entries.Where(entry => entry.Value.IsSettled).Select(entry => (entry.Key, entry.Value.Frame))];
     }
 

@@ -43,6 +43,13 @@ internal sealed class SearchWindow(
         releaseRequested = false;
     }
 
+    /// <summary>Shows the box without taking the keyboard. The first click in it selects the whole text.</summary>
+    public void ShowUnfocused()
+    {
+        focusRequested = false;
+        selectAll = true;
+    }
+
     /// <summary>Takes the cursor out of the box, so that the keys go to the game again. The search stays.</summary>
     public void ReleaseInput()
     {

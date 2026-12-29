@@ -35,6 +35,22 @@ public class WindowSettlingTests
     }
 
     [Fact]
+    public void ItIsAnnouncedOnceEachTimeItOpens()
+    {
+        At(0, Place);
+        Assert.Empty(settling.JustSettled);
+        At(60, Place);
+        Assert.Equal(["SelectString"], settling.JustSettled);
+        At(70, Moving);
+        Assert.Empty(settling.JustSettled);
+
+        settling.Update([], TimeSpan.FromMilliseconds(80));
+        At(90, Place);
+        At(150, Place);
+        Assert.Equal(["SelectString"], settling.JustSettled);
+    }
+
+    [Fact]
     public void AfterThatItIsFollowedAtOnce()
     {
         At(0, Place);
