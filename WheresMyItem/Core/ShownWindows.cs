@@ -8,6 +8,7 @@ namespace WheresMyItem.Core;
 public sealed class ShownWindows
 {
     private List<(string Name, Frame Frame)> shown = [];
+    private Frame? held;
     private string? focused;
     private bool wasDown;
 
@@ -16,14 +17,18 @@ public sealed class ShownWindows
     /// <summary>Whether the last <see cref="Update"/> found a window that was not there before.</summary>
     public bool HasOpened { get; private set; }
 
-    /// <summary>The window opened, focused or clicked last, or null while none is on screen.</summary>
-    public Frame? Current => Any ? shown[^1].Frame : null;
+    /// <summary>
+    /// The window opened, focused or clicked last. While none is on screen, the last one if it is being held, or null.
+    /// </summary>
+    public Frame? Current => Any ? shown[^1].Frame : held;
 
     public IEnumerable<Frame> Frames => shown.Select(window => window.Frame);
 
     /// <param name="focusedNow">The one of them the game has focused, or null for none.</param>
-    public void Update(IReadOnlyList<(string Name, Frame Frame)> now, string? focusedNow)
+    /// <param name="hold">Another window is about to follow, so the place of the last one to close still counts.</param>
+    public void Update(IReadOnlyList<(string Name, Frame Frame)> now, string? focusedNow, bool hold = false)
     {
+        held = hold ? Current : null;
         var known = shown.Select(window => window.Name).ToList();
         HasOpened = now.Any(window => !known.Contains(window.Name));
         shown = [.. now.OrderBy(window => known.IndexOf(window.Name) is var at && at < 0 ? known.Count : at)];

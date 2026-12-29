@@ -40,6 +40,23 @@ public class ShownWindowsTests
     }
 
     [Fact]
+    public void AHeldWindowKeepsItsPlaceUntilTheNextOneOpens()
+    {
+        windows.Update([Armoury], null, hold: true);
+        windows.Update([], null, hold: true);
+        windows.Update([], null, hold: true);
+        Assert.False(windows.Any);
+        Assert.Equal(Armoury.Item2, windows.Current);
+
+        windows.Update([Bag], null, hold: true);
+        Assert.Equal(Bag.Item2, windows.Current);
+
+        windows.Update([], null, hold: true);
+        windows.Update([], null);
+        Assert.Null(windows.Current);
+    }
+
+    [Fact]
     public void TheWindowThatGetsTheFocusIsTheCurrentOne()
     {
         ShowBoth();

@@ -127,7 +127,7 @@ public sealed class Plugin : IDalamudPlugin
             var now = TimeSpan.FromMilliseconds(Environment.TickCount64);
             bell.Update(condition[ConditionFlag.OccupiedSummoningBell],
                         busy: gameWindows.IsShown(TalkWindow) || Busy.Any(flag => condition[flag]), now);
-            shownWindows.Update(gameWindows.Shown(bell.IsOn), gameWindows.Focused());
+            shownWindows.Update(gameWindows.Shown(bell.IsOn), gameWindows.Focused(), hold: bell.IsOn);
             if (hotkeyCapture.IsOn) CaptureHotkey();
             else if (clientState.IsLoggedIn) HandleInput();
 
