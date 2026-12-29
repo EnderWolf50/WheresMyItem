@@ -17,7 +17,6 @@ internal sealed class Look(UiTextures textures)
     public const float PanelPaddingX = 14;
     public const float PanelPaddingY = 12;
     public const float InputTextInset = 38;
-    public const float ButtonHeight = 25;
     public const float CheckboxSize = 16;
     public const float IconCell = 40;
     public const float RuleHeight = 4;
@@ -33,6 +32,10 @@ internal sealed class Look(UiTextures textures)
     private const float IconSize = 36;
     private const float IconFrameSize = 44;
     private const float IconRounding = 4;
+    private const float ButtonHeight = 25;
+    private const float ButtonPadding = 12;
+    private const float ButtonGap = 6;
+    private const float PanelMargin = 2.5f;
     private const float GlassSize = 18;
     private const float GlassLeft = 13;
     private const float LineInset = 14;
@@ -52,7 +55,7 @@ internal sealed class Look(UiTextures textures)
         Tooltip = new("ToolTipS", new(64, 48), new(0, 0), new(64, 48), Cut: new(24, 22), Corner: 12),
         Glass = new("RecipeNoteBook", new(176, 260), new(68, 170), new(114, 216), Cut: Vector2.Zero, Corner: 0),
         Block = new("HudLayout", new(312, 256), new(2, 2), new(86, 62), Cut: new(20, 20), Corner: 10),
-        Button = new("ButtonA", new(200, 56), new(1, 1), new(199, 51), Cut: new(25, 25), Corner: 12.5f),
+        ButtonFace = new("ButtonA", new(200, 56), new(1, 1), new(199, 51), Cut: new(25, 25), Corner: 12.5f),
         Unchecked = new("CheckBoxA", new(64, 32), new(0, 0), new(32, 32), Cut: Vector2.Zero, Corner: 0),
         Checked = new("CheckBoxA", new(64, 32), new(32, 0), new(64, 32), Cut: Vector2.Zero, Corner: 0),
         IconFrame = new("IconA_Frame", new(852, 288), new(0, 0), new(96, 96), Cut: Vector2.Zero, Corner: 0),
@@ -88,16 +91,40 @@ internal sealed class Look(UiTextures textures)
         draw.AddRectFilledMultiColor(new(right - fade, top), new(right, bottom), colour, InputLineEnd, InputLineEnd, colour);
     }
 
-    /// <summary>A block to drag, like those of the client's own HUD layout.</summary>
+    /// <summary>A block to drag, like those of the client's own HUD layout, as large as a panel there looks.</summary>
     public void DrawBlock(Vector2 min, Vector2 max)
     {
+        // The panel's texture fades out before its edge.
+        min += new Vector2(PanelMargin * Scale);
+        max -= new Vector2(PanelMargin * Scale);
         if (!TryDraw(Block, min, max)) DrawFlat(min, max, White);
     }
 
-    public void DrawButton(Vector2 min, Vector2 max, bool isHovered)
+    /// <summary>Draws a button, true when it is clicked.</summary>
+    /// <param name="end">The middle of its right side, moved to where the next button to the left ends.</param>
+    public bool Button(string id, string label, ref Vector2 end)
     {
-        if (!TryDraw(Button, min, max)) DrawFlat(min, max, FlatBorder);
-        if (isHovered) ImGui.GetWindowDrawList().AddRectFilled(min, max, LinkHover, (max.Y - min.Y) / 2);
+        var textSize = ImGui.CalcTextSize(label);
+        var size = new Vector2(textSize.X + 2 * ButtonPadding * Scale, ButtonHeight * Scale);
+        var min = end - new Vector2(size.X, size.Y / 2);
+        var max = min + size;
+        end.X = min.X - ButtonGap * Scale;
+
+        ImGui.SetCursorScreenPos(min);
+        var isClicked = ImGui.InvisibleButton(id, size);
+        if (!TryDraw(ButtonFace, min, max)) DrawFlat(min, max, FlatBorder);
+        if (ImGui.IsItemHovered()) ImGui.GetWindowDrawList().AddRectFilled(min, max, LinkHover, size.Y / 2);
+        Text(label, min + (size - textSize) / 2, ImGui.GetFontSize(), ClickableColour());
+        return isClicked;
+    }
+
+    /// <summary>The text colour of the last item, which is clickable. Shows the hand while the pointer is on it.</summary>
+    public static uint ClickableColour()
+    {
+        if (!ImGui.IsItemHovered()) return Name;
+
+        ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        return White;
     }
 
     public void DrawCheckbox(Vector2 min, bool isChecked)

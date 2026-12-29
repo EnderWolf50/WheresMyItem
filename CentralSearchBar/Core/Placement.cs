@@ -111,6 +111,10 @@ public static class Placement
         return ToFractions(new(list.Centre.X, edge), screen);
     }
 
+    /// <summary>The place that keeps a list where its room is, held by the same edge.</summary>
+    public static ScreenPoint ListPlaceOf(ListRoom room, float width, Vector2 screen) =>
+        ToFractions(new(room.Left + width / 2, room.Edge), screen);
+
     private static bool IsInLowerHalf(float y, Vector2 screen) => y > screen.Y / 2;
 
     private static bool Overlap(Frame a, Frame b) =>

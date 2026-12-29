@@ -186,4 +186,20 @@ public class PlacementTests
     public void AListElsewhereLeavesTheSpotUnderTheBoxFree() =>
         Assert.Equal(new Vector2(0, 145), Placement.PlaceToolbar(
             new(new(0, 100), BoxSize), new(new(600, 100), ListSize), new(300, 30), 5, Screen).Position);
+
+    [Theory]
+    [InlineData(0.6f)]
+    [InlineData(0.9f)]
+    [InlineData(0.2f)]
+    public void AListTakenOffTheBoxKeepsItsRoom(float boxBottom)
+    {
+        var following = List(null, box: new(0.5f, boxBottom));
+
+        var room = List(Placement.ListPlaceOf(following, ListSize.X, Screen));
+
+        Assert.Equal(following.GrowsUp, room.GrowsUp);
+        Assert.Equal(following.Left, room.Left, 0.01f);
+        Assert.Equal(following.Edge, room.Edge, 0.01f);
+        Assert.Equal(following.MaxHeight, room.MaxHeight, 0.01f);
+    }
 }

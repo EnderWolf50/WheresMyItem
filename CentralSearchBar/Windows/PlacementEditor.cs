@@ -20,12 +20,9 @@ internal sealed class PlacementEditor(SearchPlacement placement, Look look, Acti
     }
 
     // Sizes at scale 1.
-    private const float ListHeight = 156; // a list of three rows
     private const float ToolbarHeight = 32;
     private const float ToolbarGap = 6;
     private const float ToolbarPadding = 4;
-    private const float ButtonPadding = 12;
-    private const float ButtonGap = 6;
     private const float CheckGap = 6;
 
     private Dragged dragged;
@@ -44,7 +41,7 @@ internal sealed class PlacementEditor(SearchPlacement placement, Look look, Acti
         var layout = SearchLayout.Of(placement);
         var list = ListFrame(layout);
 
-        var isListHovered = DrawBlock("###CentralSearchBarPlacingList", list, "清單");
+        var isListHovered = DrawBlock("###CentralSearchBarPlacingList", list, "清單", layout.List.GrowsUp ? "最多到這個高度，從下方開始排" : "最多到這個高度，從上方開始排");
         var isBoxHovered = DrawBlock("###CentralSearchBarPlacing", layout.Box, "搜尋框");
         if (isBoxHovered || isListHovered || dragged != Dragged.Nothing) ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeAll);
         Drag(layout.Box, isBoxHovered, list, isListHovered);
@@ -53,10 +50,11 @@ internal sealed class PlacementEditor(SearchPlacement placement, Look look, Acti
             layout.Box, list, new Vector2(SearchLayout.Width, ToolbarHeight) * Scale, ToolbarGap * Scale, SearchLayout.Screen));
     }
 
+    /// <summary>All the room a long list takes, so that the block shows what the list can cover.</summary>
     private static Frame ListFrame(SearchLayout layout) =>
-        layout.List.Fit(new(SearchLayout.Width * Scale, Math.Min(ListHeight * Scale, layout.List.MaxHeight)));
+        layout.List.Fit(new(SearchLayout.Width * Scale, layout.List.MaxHeight));
 
-    private bool DrawBlock(string id, Frame frame, string label)
+    private bool DrawBlock(string id, Frame frame, string label, string? note = null)
     {
         var isHovered = false;
         if (PanelWindow.Begin(id, frame, ImGuiWindowFlags.NoFocusOnAppearing))
@@ -64,7 +62,13 @@ internal sealed class PlacementEditor(SearchPlacement placement, Look look, Acti
             isHovered = PanelWindow.IsHovered;
             var min = ImGui.GetWindowPos();
             look.DrawBlock(min, min + frame.Size);
-            Look.Text(label, min + (frame.Size - ImGui.CalcTextSize(label)) / 2, ImGui.GetFontSize(), Look.White);
+            var middle = min + frame.Size / 2;
+            Look.Text(label, middle - ImGui.CalcTextSize(label) / 2, ImGui.GetFontSize(), Look.White);
+            if (note is not null)
+            {
+                var noteWidth = ImGui.CalcTextSize(note).X * Look.SmallTextShare;
+                Look.Text(note, middle + new Vector2(-noteWidth / 2, ImGui.GetFontSize()), Look.SmallText, Look.Place);
+            }
         }
 
         ImGui.End();
@@ -118,9 +122,9 @@ internal sealed class PlacementEditor(SearchPlacement placement, Look look, Acti
 
             if (DrawFollowCheckbox(min + new Vector2(Look.PanelPaddingX * Scale, 0), frame.Size.Y)) ToggleListFollowsBox();
 
-            end.X -= ToolbarPadding * Scale;
-            if (DrawButton("完成", ref end, frame.Size.Y)) Finish();
-            if (DrawButton("恢復預設", ref end, frame.Size.Y)) RestoreDefault();
+            var button = new Vector2(end.X - ToolbarPadding * Scale, (min.Y + end.Y) / 2);
+            if (look.Button("finish", "完成", ref button)) Finish();
+            if (look.Button("restore", "恢復預設", ref button)) RestoreDefault();
         }
 
         ImGui.End();
@@ -135,38 +139,15 @@ internal sealed class PlacementEditor(SearchPlacement placement, Look look, Acti
         var isClicked = ImGui.InvisibleButton(label, new Vector2(size + CheckGap * Scale + textSize.X, height));
 
         look.DrawCheckbox(position + new Vector2(0, (height - size) / 2), placement.List is null);
-        Look.Text(label, position + new Vector2(size + CheckGap * Scale, (height - textSize.Y) / 2), ImGui.GetFontSize(), HoverColour());
+        Look.Text(label, position + new Vector2(size + CheckGap * Scale, (height - textSize.Y) / 2), ImGui.GetFontSize(), Look.ClickableColour());
         return isClicked;
-    }
-
-    /// <summary>Draws a button that ends at a corner, and moves the corner to where the next one ends.</summary>
-    private bool DrawButton(string label, ref Vector2 end, float rowHeight)
-    {
-        var textSize = ImGui.CalcTextSize(label);
-        var size = new Vector2(textSize.X + 2 * ButtonPadding * Scale, Look.ButtonHeight * Scale);
-        var min = new Vector2(end.X - size.X, end.Y - (rowHeight + size.Y) / 2);
-        end.X = min.X - ButtonGap * Scale;
-
-        ImGui.SetCursorScreenPos(min);
-        var isClicked = ImGui.InvisibleButton(label, size);
-        look.DrawButton(min, min + size, ImGui.IsItemHovered());
-        Look.Text(label, min + (size - textSize) / 2, ImGui.GetFontSize(), HoverColour());
-        return isClicked;
-    }
-
-    private static uint HoverColour()
-    {
-        if (!ImGui.IsItemHovered()) return Look.Name;
-
-        ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
-        return Look.White;
     }
 
     /// <summary>Turned off, the list stays where it is now.</summary>
     private void ToggleListFollowsBox()
     {
         placement.List = placement.List is null
-                             ? Placement.ListPlaceOf(ListFrame(SearchLayout.Of(placement)), SearchLayout.Screen)
+                             ? Placement.ListPlaceOf(SearchLayout.Of(placement).List, SearchLayout.Width * Scale, SearchLayout.Screen)
                              : null;
         save();
     }

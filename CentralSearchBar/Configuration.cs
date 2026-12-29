@@ -14,4 +14,6 @@ public sealed class Configuration : IPluginConfiguration
     public Dictionary<ulong, string> RetainerNames = [];
 
     public SearchPlacement Placement = new();
+
+    public Hotkey Hotkey = Hotkey.Default;
 }
