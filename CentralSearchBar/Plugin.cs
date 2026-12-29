@@ -6,6 +6,7 @@ using CentralSearchBar.Windows;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Keys;
 using Dalamud.Game.Command;
+using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using Lumina.Excel.Sheets;
@@ -30,6 +31,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly Configuration config;
     private readonly PlacementEditor placementEditor;
     private readonly SettingsWindow settings;
+    private readonly WindowSystem windows = new("CentralSearchBar");
     private readonly GameWindows gameWindows;
     private readonly WindowHighlighter highlighter;
     private readonly WindowOpener opener;
@@ -67,7 +69,8 @@ public sealed class Plugin : IDalamudPlugin
         var icons = new ItemIcons(data, textures);
         window = new(session, config.Placement, new ResultList(session, pendingOpen, retainerNames, icons, look), look);
         placementEditor = new(config.Placement, look, () => pluginInterface.SavePluginConfig(config));
-        settings = new(hotkeyCapture, placementEditor, look, () => config.Hotkey, Keyboard.Describe);
+        settings = new(hotkeyCapture, placementEditor, () => config.Hotkey, Keyboard.Describe);
+        windows.AddWindow(settings);
         gameWindows = new(gameGui);
         highlighter = new(gameWindows);
         opener = new(pendingOpen, gameWindows);
@@ -97,6 +100,7 @@ public sealed class Plugin : IDalamudPlugin
         pluginInterface.UiBuilder.OpenMainUi -= FocusSearch;
         pluginInterface.UiBuilder.Draw -= Draw;
         clientState.Logout -= OnLogout;
+        windows.RemoveAllWindows();
     }
 
     private void OnUpdate(IFramework _)
@@ -134,7 +138,7 @@ public sealed class Plugin : IDalamudPlugin
             return;
         }
 
-        settings.Draw();
+        windows.Draw();
         window.Draw();
     }
 
