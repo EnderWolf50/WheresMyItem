@@ -29,7 +29,7 @@ internal sealed class SettingsWindow : Window
         this.config = config;
         this.save = save;
         this.describe = describe;
-        Size = new Vector2(280, 200);
+        Size = new Vector2(310, 230);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
 
