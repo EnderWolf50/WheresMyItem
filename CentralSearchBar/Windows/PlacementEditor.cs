@@ -41,7 +41,7 @@ internal sealed class PlacementEditor(SearchPlacement placement, Look look, Acti
         var layout = SearchLayout.Of(placement);
         var list = ListFrame(layout);
 
-        var isListHovered = DrawBlock("###CentralSearchBarPlacingList", list);
+        var isListHovered = DrawBlock("###CentralSearchBarPlacingList", list, "搜尋清單");
         var isBoxHovered = DrawBlock("###CentralSearchBarPlacing", layout.Box, "搜尋框");
         if (isBoxHovered || isListHovered || dragged != Dragged.Nothing) ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeAll);
         Drag(layout.Box, isBoxHovered, list, isListHovered);
@@ -54,7 +54,7 @@ internal sealed class PlacementEditor(SearchPlacement placement, Look look, Acti
     private static Frame ListFrame(SearchLayout layout) =>
         layout.List.Fit(new(SearchLayout.Width * Scale, layout.List.MaxHeight));
 
-    private bool DrawBlock(string id, Frame frame, string label = "")
+    private bool DrawBlock(string id, Frame frame, string label)
     {
         var isHovered = false;
         if (PanelWindow.Begin(id, frame, ImGuiWindowFlags.NoFocusOnAppearing))
