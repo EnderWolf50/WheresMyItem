@@ -2,7 +2,7 @@
 
 ## Lineage
 
-WheresMyItem has no upstream plugin; it was written for this branch on 2026-12-29. It has no remote yet. It was called CentralSearchBar (command `/csb`) up to 0.1.11.0. Its ideas and window facts come from these projects, read as source and not copied:
+WheresMyItem has no upstream plugin; it was written for this branch on 2026-12-29. Its repository is `EnderWolf50/WheresMyItem`. It was called CentralSearchBar (command `/csb`) up to 0.1.11.0. Its ideas and window facts come from these projects, read as source and not copied:
 
 - `Tischel/InventorySearchBar` at `383b6c3037a16135275824b72ac280dbc525c88f` (AssemblyVersion 1.8.0.0, API 13): the addon names, tab node indices and dimming values in `InventorySearchBar/Inventories/`, and reading the keyboard with `GetKeyboardState` in `InventorySearchBar/Helpers/KeyboardHelper.cs`.
 - `MidoriKami/VanillaPlus` at `5f5be8496f3562ec4ffc8f9425a68467d3853070` (Version 1.0.7.15, the last API 13 revision): slots reached through the typed addon structs in `VanillaPlus/Classes/InventorySearchController.cs`, and the settings file `VanillaPlus/InternalSystem/SystemConfiguration.cs` writes.
@@ -45,7 +45,7 @@ dotnet build WheresMyItem/WheresMyItem.csproj -c Release "-p:DalamudLibPath=${DA
 dotnet test WheresMyItem.Tests/WheresMyItem.Tests.csproj
 ```
 
-Last verified 2026-12-29: the build gives no warnings, all 377 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.7.7.0. Not published.
+Last verified 2026-12-29: the build gives no warnings, all 377 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.7.7.0. Published as 0.7.7.1, the home repository's patch number added.
 
 ## Runtime verification
 
