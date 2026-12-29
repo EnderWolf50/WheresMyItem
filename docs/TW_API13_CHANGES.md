@@ -46,7 +46,7 @@ dotnet build WheresMyItem/WheresMyItem.csproj -c Release "-p:DalamudLibPath=${DA
 dotnet test WheresMyItem.Tests/WheresMyItem.Tests.csproj
 ```
 
-Last verified 2026-12-29: the build gives no warnings, all 390 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.8.1.0. The published version is 0.7.7.1 (0.7.7.0 with the home repository's patch number added); 0.8.1.0 waits for its in-game check.
+Last verified 2026-12-29: the build gives no warnings, all 390 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.8.1.0. Published as 0.8.1.1, the home repository's patch number added.
 
 ## Runtime verification
 
@@ -54,7 +54,7 @@ Confirmed in game: 0.1.0.0 loaded as a dev plugin on 2026-12-29 and read its ite
 
 Checked outside the game on 2026-12-29: `WheresMyItem/Core/` and `WheresMyItem/Windows/` were run against the `cimgui.dll` the Taiwan Dalamud ships, with made-up items, the client's own textures and a copy of the input handling in `Plugin.cs`, at scale 1 and 2. The box takes the cursor on opening, typed text arrives, Escape, Enter, clicks elsewhere and dragging behave as the README says, and the list wraps, scrolls and draws as designed. The configuration survives a round trip through Dalamud's serializer settings.
 
-On 0.8.0.0 the user's screenshot of the general shop shows the right row left bright, and the user found the rest of it mostly right.
+On 0.8.0.0 the user's screenshot of the general shop shows the right row left bright, and the user found the rest of it mostly right. On 0.8.1.0 the user confirmed that the names fade too.
 
 The shop dimming of 0.8.1.0 ran outside the game on made-up nodes only: matches, cut-off names, headings, hidden text, a reused row and the return of the colours.
 
