@@ -82,7 +82,7 @@ public sealed class Plugin : IDalamudPlugin
         pluginInterface.UiBuilder.OpenConfigUi += settings.Open;
         commands.AddHandler(Command, new CommandInfo(OnCommand)
         {
-            HelpMessage = $"開關中央搜尋列（和快捷鍵相同）。{Command} {ConfigArgument}：設定快捷鍵與位置。",
+            HelpMessage = $"開關搜尋列。{Command} {ConfigArgument}：開啟設定。",
         });
     }
 
