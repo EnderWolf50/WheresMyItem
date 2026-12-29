@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace WheresMyItem.Core;
 
 /// <summary>The one owner of what is being searched and what was found. The box and the highlighter read it.</summary>
-public sealed class SearchSession(ItemNameIndex index, Func<StorageSnapshot> takeSnapshot, Func<string?> findConflict)
+public sealed class SearchSession(ItemIndex index, Func<StorageSnapshot> takeSnapshot, Func<string?> findConflict)
 {
     private static readonly TimeSpan SnapshotLifetime = TimeSpan.FromSeconds(1);
 

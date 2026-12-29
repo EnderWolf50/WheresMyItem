@@ -57,7 +57,8 @@ public sealed class Plugin : IDalamudPlugin
         this.commands = commands;
         this.log = log;
 
-        var index = new ItemNameIndex(data.GetExcelSheet<Item>().Select(item => (item.RowId, item.Name.ExtractText())));
+        var index = ItemCatalog.Read(
+            data.GetExcelSheet<Item>(), data.GetExcelSheet<ClassJobCategory>(), data.GetExcelSheet<ClassJob>());
         session = new(index,
                       new AllaganToolsSource(pluginInterface, log).TakeSnapshot,
                       new ConflictingPlugins(pluginInterface).FindNotice);

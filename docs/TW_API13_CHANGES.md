@@ -16,6 +16,7 @@ The item lists of other storages come over IPC from Allagan Tools (`Critical-Imp
 
 There is no base to differ from. What the source files do not explain:
 
+- `WheresMyItem/Core/SearchTerm.cs`, `WheresMyItem/Core/LevelRange.cs`, `WheresMyItem/Game/ItemCatalog.cs`: the tags are InventorySearchBar's defaults (`InventorySearchBar/Settings.cs`, `InventorySearchBar/Filters/`) and `$` is VanillaPlus' (`VanillaPlus/Extensions/InventoryItemExtensions.cs`). The Taiwan client names jobs in Chinese in `ClassJobCategory.Name`, where InventorySearchBar looks for `BLM`, so a job is matched through the sheet's job columns by name or abbreviation. Only a known tag before a colon counts, since 2,390 item names hold a full-width colon. VanillaPlus' regular expressions and bare level numbers are left out. Checked against the Taiwan client's item sheet on 2026-12-29.
 - `WheresMyItem/Core/WindowLayout.cs`: which slots each window shows under each tab. The `TabIndex` fields and slot counts (35 bag and retainer, 70 saddlebag, 50 armoury) were checked against the `FFXIVClientStructs.dll` the Taiwan Dalamud ships; the tab node indices are InventorySearchBar's.
 - `WheresMyItem/Game/WindowHighlighter.cs`: repaints every frame while a search is on, because InventorySearchBar and the game write the same colours. A window that is hidden during a search gets its own colours back at once. Tabs without a match are dimmed; InventorySearchBar brightens the others to 250 instead, which burned out the armoury's icons in game.
 - `WheresMyItem/Core/SearchHotkeys.cs`, `WheresMyItem/Plugin.cs`: a key this plugin acts on is cleared from the game's key state until it is released, so the hotkey and Escape do not also trigger the game's own binding.
@@ -41,11 +42,11 @@ dotnet build WheresMyItem/WheresMyItem.csproj -c Release "-p:DalamudLibPath=${DA
 dotnet test WheresMyItem.Tests/WheresMyItem.Tests.csproj
 ```
 
-Last verified 2026-12-29: the build gives no warnings, all 291 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.2.1.0. Not published.
+Last verified 2026-12-29: the build gives no warnings, all 326 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.3.0.0. Not published.
 
 ## Runtime verification
 
-Confirmed in game: 0.1.0.0 loaded as a dev plugin on 2026-12-29 and read its item storage from Allagan Tools (`dalamud.log`). 0.1.1.0 ran there the same day: the user's screenshots show the armoury and the character window dimming the slots that do not match, and showed the burned-out tabs and tinted condition gauges that 0.1.2.0 fixes. 0.1.2.0 ran on 2026-12-29 and the user confirmed its three fixes: the search closes with the last marked window and not before, the armoury's tabs are no longer burned out and tell which hold a match, and the condition gauges keep their colour during and after a search. The user's screenshots of 0.1.3.0 show the box, the list and the placing blocks drawn with the client's textures, and a list longer than its block, which 0.1.4.0 fixes. Nothing else is confirmed yet, and 0.2.1.0, which draws the settings as a plain Dalamud window, has not been checked in game.
+Confirmed in game: 0.1.0.0 loaded as a dev plugin on 2026-12-29 and read its item storage from Allagan Tools (`dalamud.log`). 0.1.1.0 ran there the same day: the user's screenshots show the armoury and the character window dimming the slots that do not match, and showed the burned-out tabs and tinted condition gauges that 0.1.2.0 fixes. 0.1.2.0 ran on 2026-12-29 and the user confirmed its three fixes: the search closes with the last marked window and not before, the armoury's tabs are no longer burned out and tell which hold a match, and the condition gauges keep their colour during and after a search. The user's screenshots of 0.1.3.0 show the box, the list and the placing blocks drawn with the client's textures, and a list longer than its block, which 0.1.4.0 fixes. Nothing else is confirmed yet, and 0.3.0.0, which draws the settings as a plain Dalamud window, has not been checked in game.
 
 Checked outside the game on 2026-12-29: `WheresMyItem/Core/` and `WheresMyItem/Windows/` were run against the `cimgui.dll` the Taiwan Dalamud ships, with made-up items, the client's own textures and a copy of the input handling in `Plugin.cs`, at scale 1 and 2. The box takes the cursor on opening, typed text arrives, Escape, Enter, clicks elsewhere and dragging behave as the README says, and the list wraps, scrolls and draws as designed. The configuration survives a round trip through Dalamud's serializer settings.
 
@@ -64,6 +65,7 @@ Pending:
 - A click on a place opens its window and lands on the right tab, in each layout: normal, large and expanded bags, armoury, saddlebag (both tabs) and the character window; also when the window is already open on another tab.
 - The character window dims and restores its gear slots, on every tab.
 - A left click elsewhere closes the search only while no marked window is shown, and a click on the box or the list never does.
+- Tag search (`t:`, `j:`, `l:`, `$`) in the box, with half-width and full-width colons.
 - Choosing another hotkey, with no key reaching the game meanwhile, and the choice after a restart.
 - Dragging the box and the list while placing, the toolbar's checkbox and buttons, and both places after a restart and after a change of resolution or scale.
 

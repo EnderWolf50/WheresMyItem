@@ -3,15 +3,15 @@ using Xunit;
 
 namespace WheresMyItem.Tests;
 
-public class ItemNameIndexTests
+public class ItemIndexTests
 {
-    private static readonly ItemNameIndex Index = new(
+    private static readonly ItemIndex Index = new(
     [
-        (2, "火之碎晶"),
-        (8, "火之水晶"),
-        (5187, "紅寶石"),
-        (4551, "Hi-Potion"),
-        (9999, ""),
+        new(2, "火之碎晶"),
+        new(8, "火之水晶"),
+        new(5187, "紅寶石"),
+        new(4551, "Hi-Potion"),
+        new(9999, ""),
     ]);
 
     [Theory]

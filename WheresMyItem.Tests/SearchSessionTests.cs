@@ -13,7 +13,7 @@ public class SearchSessionTests
 
     public SearchSessionTests()
     {
-        session = new(new([(5187, "紅寶石"), (7, "火之碎晶")]), TakeSnapshot, () => conflict);
+        session = new(new([new(5187, "紅寶石"), new(7, "火之碎晶")]), TakeSnapshot, () => conflict);
     }
 
     private StorageSnapshot TakeSnapshot()

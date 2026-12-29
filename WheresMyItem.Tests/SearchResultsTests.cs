@@ -9,13 +9,13 @@ public class SearchResultsTests
 {
     private const ulong RetainerA = 100, RetainerB = 200;
 
-    private static readonly ItemNameIndex Index = new(
+    private static readonly ItemIndex Index = new(
     [
-        (5187, "紅寶石"),
-        (5146, "紅寶石原石"),
-        (8298, "紅寶石戒指"),
-        (100, "大紅寶石"),
-        (7, "火之碎晶"),
+        new(5187, "紅寶石"),
+        new(5146, "紅寶石原石"),
+        new(8298, "紅寶石戒指"),
+        new(100, "大紅寶石"),
+        new(7, "火之碎晶"),
     ]);
 
     private static IReadOnlyList<ItemHit> Search(string text, params StoredItem[] items) =>
