@@ -42,11 +42,11 @@ dotnet build WheresMyItem/WheresMyItem.csproj -c Release "-p:DalamudLibPath=${DA
 dotnet test WheresMyItem.Tests/WheresMyItem.Tests.csproj
 ```
 
-Last verified 2026-12-29: the build gives no warnings, all 326 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.3.0.0. Not published.
+Last verified 2026-12-29: the build gives no warnings, all 329 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.3.1.0. Not published.
 
 ## Runtime verification
 
-Confirmed in game: 0.1.0.0 loaded as a dev plugin on 2026-12-29 and read its item storage from Allagan Tools (`dalamud.log`). 0.1.1.0 ran there the same day: the user's screenshots show the armoury and the character window dimming the slots that do not match, and showed the burned-out tabs and tinted condition gauges that 0.1.2.0 fixes. 0.1.2.0 ran on 2026-12-29 and the user confirmed its three fixes: the search closes with the last marked window and not before, the armoury's tabs are no longer burned out and tell which hold a match, and the condition gauges keep their colour during and after a search. The user's screenshots of 0.1.3.0 show the box, the list and the placing blocks drawn with the client's textures, and a list longer than its block, which 0.1.4.0 fixes. Nothing else is confirmed yet, and 0.3.0.0, which draws the settings as a plain Dalamud window, has not been checked in game.
+Confirmed in game: 0.1.0.0 loaded as a dev plugin on 2026-12-29 and read its item storage from Allagan Tools (`dalamud.log`). 0.1.1.0 ran there the same day: the user's screenshots show the armoury and the character window dimming the slots that do not match, and showed the burned-out tabs and tinted condition gauges that 0.1.2.0 fixes. 0.1.2.0 ran on 2026-12-29 and the user confirmed its three fixes: the search closes with the last marked window and not before, the armoury's tabs are no longer burned out and tell which hold a match, and the condition gauges keep their colour during and after a search. The user's screenshots of 0.1.3.0 show the box, the list and the placing blocks drawn with the client's textures, and a list longer than its block, which 0.1.4.0 fixes. Nothing else is confirmed yet, and 0.3.1.0, which draws the settings as a plain Dalamud window, has not been checked in game.
 
 Checked outside the game on 2026-12-29: `WheresMyItem/Core/` and `WheresMyItem/Windows/` were run against the `cimgui.dll` the Taiwan Dalamud ships, with made-up items, the client's own textures and a copy of the input handling in `Plugin.cs`, at scale 1 and 2. The box takes the cursor on opening, typed text arrives, Escape, Enter, clicks elsewhere and dragging behave as the README says, and the list wraps, scrolls and draws as designed. The configuration survives a round trip through Dalamud's serializer settings.
 
@@ -66,6 +66,7 @@ Pending:
 - The character window dims and restores its gear slots, on every tab.
 - A left click elsewhere closes the search only while no marked window is shown, and a click on the box or the list never does.
 - Tag search (`t:`, `j:`, `l:`, `$`) in the box, with half-width and full-width colons.
+- The hotkey working only while a searchable window is open, when that is set.
 - Choosing another hotkey, with no key reaching the game meanwhile, and the choice after a restart.
 - Dragging the box and the list while placing, the toolbar's checkbox and buttons, and both places after a restart and after a change of resolution or scale.
 

@@ -38,7 +38,6 @@ internal sealed class ResultList(
     private float laidOutFontSize;
     private Row[] rows = [];
     private RowStack stack = new([]);
-    private bool showsRecords;
     private ItemMatches? scrolled;
 
     /// <summary>Whether the pointer was over the panel when it was last drawn.</summary>
@@ -103,7 +102,6 @@ internal sealed class ResultList(
         var markWidth = MarkWidth;
         rows = [.. session.Results.Select(hit => LayOut(hit, width, markWidth))];
         stack = new([.. rows.Select(row => row.Height)]);
-        showsRecords = rows.Any(row => row.Places.Any(place => place.MarkWidth > 0));
     }
 
     private Row LayOut(ItemHit hit, float width, float markWidth)
@@ -175,7 +173,7 @@ internal sealed class ResultList(
             var amount = PositionOf(row.Spots[i].Amount);
             var isHovered = place.Opens is { } target && DrawLink(i, place, target, label, amount);
 
-            if (place.MarkWidth > 0) DrawMark(label, Look.Place);
+            if (place.MarkWidth > 0) DrawMark(label);
             Look.Text(place.Name, label + new Vector2(place.MarkWidth, 0), SmallText, isHovered ? Look.White : Look.Place);
             Look.Text(place.Amount, amount, SmallText, Look.White);
         }
@@ -210,8 +208,8 @@ internal sealed class ResultList(
         }
     }
 
-    private static void DrawMark(Vector2 position, uint colour) =>
-        Look.Glyph(RecordMark, position + new Vector2(0, SmallText * (1 - MarkShare) / 2), SmallText * MarkShare, colour);
+    private static void DrawMark(Vector2 position) =>
+        Look.Glyph(RecordMark, position + new Vector2(0, SmallText * (1 - MarkShare) / 2), SmallText * MarkShare, Look.Place);
 
     private float FooterHeight(float width)
     {
@@ -227,9 +225,7 @@ internal sealed class ResultList(
         var y = origin.Y + RuleRoom();
         foreach (var note in notes)
         {
-            var position = new Vector2(origin.X, y);
-            if (note.HasMark) DrawMark(position, Look.Note);
-            Look.Text(note.Text, position + new Vector2(NoteIndent(note), 0), SmallText, Look.Note, width - NoteIndent(note));
+            Look.Text(note, origin with { Y = y }, SmallText, Look.Note, width);
             y += NoteHeight(note, width) + LineGap * Scale;
         }
     }
@@ -237,16 +233,12 @@ internal sealed class ResultList(
     private float RuleRoom() =>
         session.Matches is null ? 0 : (RuleMarginTop + Look.RuleHeight + RuleMarginBottom) * Scale;
 
-    private static float NoteIndent(Note note) => note.HasMark ? MarkWidth : 0;
+    private static float NoteHeight(string note, float width) =>
+        ImGui.CalcTextSize(note, false, width / Look.SmallTextShare).Y * Look.SmallTextShare;
 
-    private static float NoteHeight(Note note, float width) =>
-        ImGui.CalcTextSize(note.Text, false, (width - NoteIndent(note)) / Look.SmallTextShare).Y * Look.SmallTextShare;
-
-    private IEnumerable<Note> Notes()
+    private IEnumerable<string> Notes()
     {
         const string onlyLoaded = "只列出已載入的背包、兵裝庫、裝備、水晶、鞍囊與開啟中的僱員。";
-
-        if (showsRecords) yield return new("僱員數量是上次開啟該僱員時的紀錄", HasMark: true);
 
         var reason = session.Snapshot?.Origin switch
         {
@@ -255,8 +247,8 @@ internal sealed class ResultList(
             SnapshotOrigin.AllaganToolsFailed => "讀取 Allagan Tools 失敗，\n",
             _ => null,
         };
-        if (reason is not null) yield return new(reason + onlyLoaded);
-        if (session.ConflictNotice is { } conflict) yield return new(conflict);
+        if (reason is not null) yield return reason + onlyLoaded;
+        if (session.ConflictNotice is { } conflict) yield return conflict;
     }
 
     /// <summary>The text's width at the normal size. Measuring thousands of rows again every second would be felt.</summary>
@@ -271,8 +263,6 @@ internal sealed class ResultList(
     /// <param name="MarkWidth">The room for the record mark before the name, or zero when the amount is live.</param>
     /// <param name="Opens">The window a click opens, or null when the place cannot be opened.</param>
     private readonly record struct Place(string Name, string Amount, float MarkWidth, OpenTarget? Opens);
-
-    private readonly record struct Note(string Text, bool HasMark = false);
 
     private sealed record Row(
         ItemHit Hit, string Total, float NameWidth, float NameHeight,

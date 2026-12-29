@@ -32,8 +32,9 @@ public sealed class SearchHotkeys
     private bool ownsKey;
     private bool ownsEscape;
 
+    /// <param name="canOpen">Whether the hotkey may open a closed search. If not, the game gets the key.</param>
     /// <param name="typingElsewhere">The game's text input or another plugin's text field has the keyboard.</param>
-    public HotkeyDecision Update(KeySample keys, Hotkey hotkey, BoxState box, bool typingElsewhere)
+    public HotkeyDecision Update(KeySample keys, Hotkey hotkey, BoxState box, bool typingElsewhere, bool canOpen = true)
     {
         var keyPressed = keys.Key && !previous.Key;
         var escapePressed = keys.Escape && !previous.Escape;
@@ -46,7 +47,8 @@ public sealed class SearchHotkeys
         var command = SearchCommand.None;
         if (box == BoxState.Focused || !typingElsewhere)
         {
-            if (keyPressed && (keys.Ctrl, keys.Alt, keys.Shift) == (hotkey.Ctrl, hotkey.Alt, hotkey.Shift))
+            if (keyPressed && (canOpen || box != BoxState.Hidden)
+                && (keys.Ctrl, keys.Alt, keys.Shift) == (hotkey.Ctrl, hotkey.Alt, hotkey.Shift))
             {
                 command = box == BoxState.Focused ? SearchCommand.Close : SearchCommand.Focus;
                 ownsKey = true;

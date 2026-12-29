@@ -82,6 +82,16 @@ public class SearchHotkeysTests
         Assert.Equal(default, hotkeys.Update(Escape, Hotkey, BoxState.Hidden, false));
 
     [Fact]
+    public void AHotkeyThatMayNotOpenTheSearchIsLeftToTheGame() =>
+        Assert.Equal(default, hotkeys.Update(CtrlF, Hotkey, BoxState.Hidden, false, canOpen: false));
+
+    [Theory]
+    [InlineData(BoxState.Unfocused, SearchCommand.Focus)]
+    [InlineData(BoxState.Focused, SearchCommand.Close)]
+    public void AnOpenSearchKeepsItsHotkey(BoxState box, SearchCommand command) =>
+        Assert.Equal(command, hotkeys.Update(CtrlF, Hotkey, box, false, canOpen: false).Command);
+
+    [Fact]
     public void TheHotkeysOwnModifiersAreTheOnesThatCount()
     {
         Assert.Equal(default, hotkeys.Update(CtrlF, Core.Hotkey.Default, BoxState.Hidden, false));

@@ -7,7 +7,7 @@ using Dalamud.Interface.Windowing;
 
 namespace WheresMyItem.Windows;
 
-/// <summary>The settings, as a plain Dalamud window: the hotkey, and the way to the placing.</summary>
+/// <summary>The settings, as a plain Dalamud window: the hotkey, when it works, and the way to the placing.</summary>
 internal sealed class SettingsWindow : Window
 {
     /// <summary>At scale 1.</summary>
@@ -15,16 +15,19 @@ internal sealed class SettingsWindow : Window
 
     private readonly HotkeyCapture capture;
     private readonly PlacementEditor placementEditor;
-    private readonly Func<Hotkey> hotkey;
+    private readonly Configuration config;
+    private readonly Action save;
     private readonly Func<Hotkey, string> describe;
 
     public SettingsWindow(
-        HotkeyCapture capture, PlacementEditor placementEditor, Func<Hotkey> hotkey, Func<Hotkey, string> describe)
+        HotkeyCapture capture, PlacementEditor placementEditor, Configuration config, Action save,
+        Func<Hotkey, string> describe)
         : base("Where's My Item 設定###WheresMyItemConfig")
     {
         this.capture = capture;
         this.placementEditor = placementEditor;
-        this.hotkey = hotkey;
+        this.config = config;
+        this.save = save;
         this.describe = describe;
         Size = new Vector2(280, 150);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -45,7 +48,7 @@ internal sealed class SettingsWindow : Window
         // Escape then cancels the choice and must not also close the window.
         RespectCloseHotkey = !isCapturing;
 
-        var shown = isCapturing && capture.Chosen is null ? "請輸入" : describe(capture.Chosen ?? hotkey());
+        var shown = isCapturing && capture.Chosen is null ? "請輸入" : describe(capture.Chosen ?? config.Hotkey);
         if (DrawRow("快捷鍵", $"{shown}###hotkey"))
         {
             if (isCapturing) capture.Cancel();
@@ -59,6 +62,8 @@ internal sealed class SettingsWindow : Window
             capture.Cancel();
             placementEditor.Start();
         }
+
+        if (ImGui.Checkbox("只在可搜尋的視窗開啟時啟用", ref config.OnlyWithWindows)) save();
     }
 
     private static bool DrawRow(string label, string button)
