@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using WheresMyItem.Core;
 using WheresMyItem.Game;
 using WheresMyItem.Windows;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Keys;
 using Dalamud.Game.Command;
 using Dalamud.Interface.Windowing;
@@ -22,6 +24,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly IDalamudPluginInterface pluginInterface;
     private readonly IFramework framework;
     private readonly IClientState clientState;
+    private readonly ICondition condition;
     private readonly IKeyState keyState;
     private readonly ICommandManager commands;
     private readonly IPluginLog log;
@@ -48,13 +51,14 @@ public sealed class Plugin : IDalamudPlugin
     private bool failureLogged;
 
     public Plugin(
-        IDalamudPluginInterface pluginInterface, IFramework framework, IClientState clientState, IKeyState keyState,
-        ICommandManager commands, IPluginLog log, IGameGui gameGui, IDataManager data,
+        IDalamudPluginInterface pluginInterface, IFramework framework, IClientState clientState, ICondition condition,
+        IKeyState keyState, ICommandManager commands, IPluginLog log, IGameGui gameGui, IDataManager data,
         ITextureProvider textures)
     {
         this.pluginInterface = pluginInterface;
         this.framework = framework;
         this.clientState = clientState;
+        this.condition = condition;
         this.keyState = keyState;
         this.commands = commands;
         this.log = log;
@@ -123,7 +127,7 @@ public sealed class Plugin : IDalamudPlugin
             }
 
             session.Update(now);
-            highlighter.Update(session.Matches);
+            highlighter.Update(session.Marked, session.RetainersWithout);
         }
         catch (Exception exception)
         {
@@ -165,9 +169,11 @@ public sealed class Plugin : IDalamudPlugin
         var keys = keyboard.Read(config.Hotkey);
         shownWindows.Point(
             keys.LeftButton, ImGui.GetIO().WantCaptureMouse ? null : ImGui.GetMousePos() - ImGui.GetMainViewport().Pos);
+        // Between the retainer list and a retainer's bag only the bell's menu is open, and the search must last.
+        var canMark = shownWindows.Any || condition[ConditionFlag.OccupiedSummoningBell];
         var box = window.TakeBoxState();
         var typingElsewhere = Keyboard.IsGameTextInputActive() || ImGui.GetIO().WantTextInput;
-        var decision = hotkeys.Update(keys, config.Hotkey, box, typingElsewhere, canOpen: shownWindows.Any || !config.OnlyWithWindows);
+        var decision = hotkeys.Update(keys, config.Hotkey, box, typingElsewhere, canOpen: canMark || !config.OnlyWithWindows);
 
         if (decision.SwallowKey && keyState.IsVirtualKeyValid(config.Hotkey.Key)) keyState[config.Hotkey.Key] = false;
         if (decision.SwallowEscape) keyState[VirtualKey.ESCAPE] = false;
@@ -183,7 +189,7 @@ public sealed class Plugin : IDalamudPlugin
         }
 
         if (inputRelease.Releases(keys.LeftButton || keys.RightButton, window.IsHovered, shownWindows.HasOpened)) window.ReleaseInput();
-        if (autoClose.Closes(keys.LeftButton, box, window.IsHovered, shownWindows.Any)) session.Close();
+        if (autoClose.Closes(keys.LeftButton, box, window.IsHovered, canMark)) session.Close();
     }
 
     private void RememberRetainerNames(TimeSpan now)
@@ -218,7 +224,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         try
         {
-            highlighter.Update(null);
+            highlighter.Update(null, new HashSet<ulong>());
         }
         catch (Exception exception)
         {

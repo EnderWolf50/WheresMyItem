@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using WheresMyItem.Core;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.UI;
@@ -8,10 +9,12 @@ using FFXIVClientStructs.Interop;
 
 namespace WheresMyItem.Game;
 
-/// <summary>Dims the slots that do not match in every open bag window, and the tabs without a match.</summary>
+/// <summary>Dims the slots that do not match in every open bag window, and the tabs and retainers without a match.</summary>
 internal sealed unsafe class WindowHighlighter(GameWindows windows)
 {
     private static readonly Rgb Dimmed = Rgb.Grey(20), DimmedTab = Rgb.Grey(40);
+
+    private const uint RetainerRowsNodeId = 27;
 
     /// <summary>The item in a gear slot of the character window. The slot's other nodes are its condition gauge.</summary>
     private const uint GearItemNodeId = 5;
@@ -22,9 +25,13 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows)
     /// Repaints every window, or gives them their own colours back when there is no search. Runs every frame, because
     /// the game and InventorySearchBar reset these colours on their own.
     /// </summary>
-    public void Update(ItemMatches? matches)
+    public void Update(ItemMatches? matches, IReadOnlySet<ulong> retainersWithout)
     {
-        if (matches is not null) PaintAll(matches);
+        if (matches is not null)
+        {
+            PaintAll(matches);
+            PaintRetainers(retainersWithout);
+        }
         else if (!tint.IsEmpty) Restore();
     }
 
@@ -33,6 +40,7 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows)
         try
         {
             PaintAll(null);
+            PaintRetainers(null);
         }
         finally
         {
@@ -102,6 +110,25 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows)
             if (node == null) continue;
 
             tint.Set(node, matches is not null && !HoldsAny(tab.Slots, matches) ? DimmedTab : null);
+        }
+    }
+
+    /// <summary>Dims these retainers' rows in the summoning bell's list. The rows are reused while it scrolls.</summary>
+    private void PaintRetainers(IReadOnlySet<ulong>? dimmed)
+    {
+        var addon = windows.Find(WindowLayout.RetainerList);
+        var list = addon == null ? null : addon->GetComponentListById(RetainerRowsNodeId);
+        var retainers = RetainerManager.Instance();
+        if (list == null || list->ItemRendererList == null || retainers == null) return;
+
+        for (var i = 0; i < list->ListLength; i++)
+        {
+            var row = list->ItemRendererList[i].AtkComponentListItemRenderer;
+            if (row == null || row->OwnerNode == null) continue;
+
+            var retainer = row->ListItemIndex < 0 ? null : retainers->GetRetainerBySortedIndex((uint)row->ListItemIndex);
+            var dim = addon->IsVisible && retainer != null && dimmed?.Contains(retainer->RetainerId) == true;
+            tint.Set((AtkResNode*)row->OwnerNode, dim ? DimmedTab : null);
         }
     }
 

@@ -8,12 +8,14 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 
 namespace WheresMyItem.Game;
 
-/// <summary>The windows of <see cref="WindowLayout"/> as the game has them right now.</summary>
+/// <summary>The windows the search marks items in, as the game has them right now.</summary>
 internal sealed unsafe class GameWindows(IGameGui gameGui)
 {
+    private static readonly string[] Names = [.. WindowLayout.All.Select(window => window.Addon), WindowLayout.RetainerList];
+
     /// <summary>The windows on screen and where they are, in pixels.</summary>
     public (string Name, Frame Frame)[] Shown() =>
-        [.. WindowLayout.All.Where(window => IsShown(window.Addon)).Select(window => (window.Addon, FrameOf(window.Addon)))];
+        [.. Names.Where(IsShown).Select(name => (name, FrameOf(name)))];
 
     /// <summary>The one of those windows the game has focused, itself or one of its grids, or null.</summary>
     public string? Focused()
@@ -22,10 +24,11 @@ internal sealed unsafe class GameWindows(IGameGui gameGui)
         var focused = manager == null ? null : manager->FocusedAddon;
         if (focused == null) return null;
 
+        foreach (var name in Names)
+            if (Address(name) == focused) return name;
+
         foreach (var window in WindowLayout.All)
         {
-            if (Address(window.Addon) == focused) return window.Addon;
-
             foreach (var grid in window.GridAddons)
                 if (IsShown(window.Addon) && Address(grid) == focused) return window.Addon;
         }

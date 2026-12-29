@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using WheresMyItem.Core;
 using Xunit;
 
@@ -9,6 +10,7 @@ public class SearchSessionTests
     private readonly SearchSession session;
     private uint ownedRubies = 1;
     private int snapshots;
+    private StorageSnapshot? snapshot;
     private string? conflict;
 
     public SearchSessionTests()
@@ -19,7 +21,7 @@ public class SearchSessionTests
     private StorageSnapshot TakeSnapshot()
     {
         snapshots++;
-        return new([new(5187, ownedRubies, new(StorageKind.Bag, 1))], SnapshotOrigin.AllaganToolsNotLoaded);
+        return snapshot ?? new([new(5187, ownedRubies, new(StorageKind.Bag, 1))], SnapshotOrigin.AllaganToolsNotLoaded);
     }
 
     private void SearchAt(double seconds, string text)
@@ -136,6 +138,67 @@ public class SearchSessionTests
 
         Assert.Equal("", session.Text);
         Assert.Null(session.Matches);
+    }
+
+    private static StorageSnapshot Retainers(SnapshotOrigin origin) => new(
+        [
+            new(5187, 1, new(StorageKind.RetainerBag, null, 1)), new(7, 1, new(StorageKind.RetainerCrystals, null, 2)),
+            new(99, 1, new(StorageKind.RetainerBag, null, 3)), new(99, 1, new(StorageKind.Bag, 1)),
+        ], origin);
+
+    [Fact]
+    public void PickingAResultMarksItAloneUntilItIsPickedAgain()
+    {
+        snapshot = Retainers(SnapshotOrigin.AllaganTools);
+        session.Open();
+        SearchAt(10, "l:<1");
+        Assert.Equal([3UL], session.RetainersWithout);
+
+        session.Pick(5187);
+        Assert.True(session.Marked!.Contains(5187));
+        Assert.False(session.Marked.Contains(7));
+        Assert.Equal(2, session.Results.Count);
+        Assert.Equal([2UL, 3UL], session.RetainersWithout.Order());
+
+        session.Update(TimeSpan.FromSeconds(12));
+        Assert.Equal(5187u, session.PickedItem);
+
+        session.Pick(5187);
+        Assert.Same(session.Matches, session.Marked);
+        Assert.Equal([3UL], session.RetainersWithout);
+    }
+
+    [Fact]
+    public void ThePickEndsWithTheTextTheItemOrTheSearch()
+    {
+        session.Open();
+        SearchAt(10, "寶");
+        session.Pick(5187);
+        SearchAt(10.1, "寶石");
+        Assert.Null(session.PickedItem);
+
+        session.Pick(5187);
+        snapshot = new([], SnapshotOrigin.AllaganTools);
+        SearchAt(12, "寶石");
+        Assert.Null(session.PickedItem);
+        Assert.Same(session.Matches, session.Marked);
+
+        snapshot = null;
+        SearchAt(14, "寶石");
+        session.Pick(5187);
+        session.Close();
+        Assert.Null(session.PickedItem);
+        Assert.Null(session.Marked);
+    }
+
+    [Fact]
+    public void WithoutAllaganToolsNoRetainerIsKnownToHoldNothing()
+    {
+        snapshot = Retainers(SnapshotOrigin.AllaganToolsNotLoaded);
+        session.Open();
+        SearchAt(10, "寶");
+
+        Assert.Empty(session.RetainersWithout);
     }
 
     [Fact]

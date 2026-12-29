@@ -21,6 +21,18 @@ public static class SearchResults
                    .ThenBy(hit => hit.ItemId),
     ];
 
+    /// <summary>
+    /// The retainers whose record holds none of the items. One without a record is not among them, and without Allagan
+    /// Tools none is, since only the open retainer is known then.
+    /// </summary>
+    public static IReadOnlySet<ulong> RetainersWithout(ItemMatches matches, StorageSnapshot snapshot)
+    {
+        if (snapshot.Origin != SnapshotOrigin.AllaganTools) return new HashSet<ulong>();
+
+        var stored = snapshot.Items.Where(item => item.Location.IsRetainer).ToLookup(item => item.Location.OwnerId);
+        return stored.Where(items => !items.Any(item => matches.Contains(item.ItemId))).Select(items => items.Key).ToHashSet();
+    }
+
     private static IReadOnlyList<LocationAmount> ByLocation(IEnumerable<StoredItem> stored) =>
     [
         .. stored.GroupBy(item => item.Location)

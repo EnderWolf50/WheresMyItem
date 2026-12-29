@@ -64,4 +64,7 @@ public sealed class ItemMatches(string text, IReadOnlyDictionary<uint, string> n
     public bool Contains(uint itemId) => names.ContainsKey(itemId);
 
     public string NameOf(uint itemId) => names[itemId];
+
+    /// <summary>The same search narrowed to one of its items.</summary>
+    public ItemMatches Only(uint itemId) => new(text, new Dictionary<uint, string> { [itemId] = names[itemId] });
 }

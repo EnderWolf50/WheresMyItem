@@ -9,7 +9,7 @@ public sealed class AutoClose
     private bool wasWindowShown;
 
     /// <param name="overSearch">The pointer is over the box or the list.</param>
-    /// <param name="windowShown">A window the search marks items in is on screen.</param>
+    /// <param name="windowShown">A window the search marks items in is on screen, or the summoning bell may still open one.</param>
     public bool Closes(bool leftDown, BoxState box, bool overSearch, bool windowShown)
     {
         var pressed = leftDown && !wasDown;

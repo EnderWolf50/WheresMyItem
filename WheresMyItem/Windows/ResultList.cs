@@ -11,7 +11,9 @@ using Dalamud.Interface.Utility.Raii;
 
 namespace WheresMyItem.Windows;
 
-/// <summary>The result panel: each item found with its total and its places, and the notes under them.</summary>
+/// <summary>
+/// The result panel: each item found with its total and its places, and the notes under them. A click on an item marks it alone.
+/// </summary>
 internal sealed class ResultList(
     SearchSession session, PendingOpen pendingOpen, RetainerNames retainerNames, ItemIcons icons, Look look)
 {
@@ -25,6 +27,7 @@ internal sealed class ResultList(
     private const float RuleMarginTop = 7;
     private const float RuleMarginBottom = 3;
     private const float ScrollbarSize = 6;
+    private const float RowRounding = 4;
 
     /// <summary>The height of a panel with one row, at scale 1.</summary>
     public const float MinHeight = Look.IconCell + 2 * RowPadding + 2 * Look.PanelPaddingY;
@@ -39,6 +42,7 @@ internal sealed class ResultList(
     private Row[] rows = [];
     private RowStack stack = new([]);
     private ItemMatches? scrolled;
+    private uint? hoveredItem;
 
     /// <summary>Whether the pointer was over the panel when it was last drawn.</summary>
     public bool IsHovered { get; private set; }
@@ -146,18 +150,36 @@ internal sealed class ResultList(
 
         var top = ImGui.GetCursorScreenPos();
         var (start, end) = stack.InView(ImGui.GetScrollY(), height);
+        uint? hovered = null;
         for (var i = start; i < end; i++)
         {
             using var id = ImRaii.PushId(i);
-            DrawRow(rows[i], top + new Vector2(0, stack.TopOf(i)), width);
+            var position = top + new Vector2(0, stack.TopOf(i));
+            DrawRow(rows[i], position, width);
+            if (DrawPicker(rows[i], position, width)) hovered = rows[i].Hit.ItemId;
         }
+
+        hoveredItem = hovered;
 
         ImGui.SetCursorScreenPos(top);
         ImGui.Dummy(new Vector2(width, stack.Height));
     }
 
+    /// <summary>Makes the row clickable around its places, whose links came first and win. True while the pointer is on it.</summary>
+    private bool DrawPicker(Row row, Vector2 origin, float width)
+    {
+        ImGui.SetCursorScreenPos(origin);
+        if (ImGui.InvisibleButton("pick", new Vector2(width, row.Height))) session.Pick(row.Hit.ItemId);
+        return ImGui.IsItemHovered();
+    }
+
     private void DrawRow(Row row, Vector2 origin, float width)
     {
+        // What is hovered is only known once the row is drawn, so its background is a frame behind.
+        var isPicked = session.PickedItem == row.Hit.ItemId;
+        if (isPicked || hoveredItem == row.Hit.ItemId)
+            DrawRowBackground(origin, origin + new Vector2(width, row.Height), isPicked ? Look.RowPicked : Look.RowHover);
+
         var cell = Look.IconCell * Scale;
         look.DrawIcon(icons.Of(row.Hit.ItemId), origin + new Vector2(0, (row.Height - cell) / 2));
 
@@ -179,6 +201,17 @@ internal sealed class ResultList(
         }
 
         Vector2 PositionOf(RunSpot spot) => firstLine + new Vector2(spot.X, spot.Line * (SmallText + LineGap * Scale));
+    }
+
+    /// <summary>Fills the row and a little of the panel's padding beside it, which the list itself clips.</summary>
+    private static void DrawRowBackground(Vector2 min, Vector2 max, uint colour)
+    {
+        var margin = new Vector2(LinkPadding * Scale, 0);
+        var drawList = ImGui.GetWindowDrawList();
+        var clip = (Min: drawList.GetClipRectMin(), Max: drawList.GetClipRectMax());
+        drawList.PushClipRect(clip.Min - margin, clip.Max + margin, false);
+        drawList.AddRectFilled(min - margin, max + margin, colour, RowRounding * Scale);
+        drawList.PopClipRect();
     }
 
     /// <summary>Makes the place clickable and draws what shows that it is. True while the pointer is on it.</summary>

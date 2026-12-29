@@ -55,6 +55,9 @@ public sealed record WindowLayout(string Addon, GridView[][] GridsByTab, TabNode
         return null;
     }
 
+    /// <summary>The summoning bell's list of retainers. It shows no slots, so it has no layout.</summary>
+    public const string RetainerList = "RetainerList";
+
     public static IReadOnlyList<WindowLayout> All { get; } =
     [
         new("Inventory",
