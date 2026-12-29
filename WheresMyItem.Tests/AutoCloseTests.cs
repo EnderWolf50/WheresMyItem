@@ -61,4 +61,13 @@ public class AutoCloseTests
         Assert.True(autoClose.Closes(false, true, BoxState.Hidden, false, windowShown: false));
         Assert.False(autoClose.Closes(true, true, BoxState.Hidden, false, windowShown: false));
     }
+
+    [Fact]
+    public void ASearchOpenedAsTheLastWindowClosesStaysOpen()
+    {
+        autoClose.Closes(false, false, BoxState.Hidden, false, windowShown: true);
+
+        Assert.False(autoClose.Closes(false, true, BoxState.Hidden, false, windowShown: false));
+        Assert.False(autoClose.Closes(false, true, BoxState.Focused, false, windowShown: false));
+    }
 }

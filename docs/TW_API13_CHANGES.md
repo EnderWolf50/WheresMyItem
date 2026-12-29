@@ -45,7 +45,7 @@ dotnet build WheresMyItem/WheresMyItem.csproj -c Release "-p:DalamudLibPath=${DA
 dotnet test WheresMyItem.Tests/WheresMyItem.Tests.csproj
 ```
 
-Last verified 2026-12-29: the build gives no warnings, all 377 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.7.6.0. Not published.
+Last verified 2026-12-29: the build gives no warnings, all 377 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.7.7.0. Not published.
 
 ## Runtime verification
 
@@ -53,7 +53,7 @@ Confirmed in game: 0.1.0.0 loaded as a dev plugin on 2026-12-29 and read its ite
 
 Checked outside the game on 2026-12-29: `WheresMyItem/Core/` and `WheresMyItem/Windows/` were run against the `cimgui.dll` the Taiwan Dalamud ships, with made-up items, the client's own textures and a copy of the input handling in `Plugin.cs`, at scale 1 and 2. The box takes the cursor on opening, typed text arrives, Escape, Enter, clicks elsewhere and dragging behave as the README says, and the list wraps, scrolls and draws as designed. The configuration survives a round trip through Dalamud's serializer settings.
 
-Reviewed on 2026-12-29 by three independent agents before publishing; 0.7.6.0 fixes what they reproduced. Left as they are: an inventory slot that links to another one (`InventoryItem.IsSymbolic`) is read by its own `ItemId`, since none is known to occur in the containers searched, and a retainer recorded as holding nothing at all is not dimmed, since Allagan Tools' rows do not tell him from one never opened.
+Reviewed on 2026-12-29 by three independent agents before publishing; 0.7.7.0 fixes what they reproduced. Left as they are: clicking places of three windows within a moment can send the first window's toggling command twice, an inventory slot that links to another one (`InventoryItem.IsSymbolic`) is read by its own `ItemId`, since none is known to occur in the containers searched, and a retainer recorded as holding nothing at all is not dimmed, since Allagan Tools' rows do not tell him from one never opened.
 
 Pending:
 
