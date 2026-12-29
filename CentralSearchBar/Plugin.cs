@@ -55,7 +55,8 @@ public sealed class Plugin : IDalamudPlugin
                       new AllaganToolsSource(pluginInterface, log).TakeSnapshot,
                       new ConflictingPlugins(pluginInterface).FindNotice);
         retainerNames = new(pluginInterface.GetPluginConfig() as Configuration ?? new Configuration(), pluginInterface);
-        window = new(session, new ResultList(session, pendingOpen, retainerNames, new ItemIcons(data, textures)));
+        var look = new Look(new UiTextures(textures));
+        window = new(session, new ResultList(session, pendingOpen, retainerNames, new ItemIcons(data, textures), look), look);
         gameWindows = new(gameGui);
         highlighter = new(gameWindows);
         opener = new(pendingOpen, gameWindows);

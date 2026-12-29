@@ -11,22 +11,21 @@ using Dalamud.Interface.Utility.Raii;
 
 namespace CentralSearchBar.Windows;
 
-/// <summary>The panel above the search bar: each item found with its total and its places, and the notes under them.</summary>
-internal sealed class ResultList(SearchSession session, PendingOpen pendingOpen, RetainerNames retainerNames, ItemIcons icons)
+/// <summary>The result panel: each item found with its total and its places, and the notes under them.</summary>
+internal sealed class ResultList(
+    SearchSession session, PendingOpen pendingOpen, RetainerNames retainerNames, ItemIcons icons, Look look)
 {
     // Sizes at scale 1.
-    private const float IconSize = 30;
     private const float IconGap = 9;
-    private const float IconRounding = 4;
-    private const float RowPadding = 3;
+    private const float RowPadding = 2;
     private const float LineGap = 2;
     private const float LabelGap = 4;
     private const float LocationGap = 12;
     private const float LinkPadding = 5;
-    private const float RuleMargin = 6;
+    private const float RuleMarginTop = 7;
+    private const float RuleMarginBottom = 3;
     private const float ScrollbarSize = 6;
 
-    private const float SmallTextShare = 0.82f;
     private const float MarkShare = 0.85f;
     private const FontAwesomeIcon RecordMark = FontAwesomeIcon.Clock;
     private const string NothingFound = "沒有持有符合的道具";
@@ -39,47 +38,53 @@ internal sealed class ResultList(SearchSession session, PendingOpen pendingOpen,
     private bool showsRecords;
     private ItemMatches? scrolled;
 
+    /// <summary>Whether the pointer was over the panel when it was last drawn.</summary>
+    public bool IsHovered { get; private set; }
+
     private static float Scale => ImGuiHelpers.GlobalScale;
 
-    private static float SmallText => ImGui.GetFontSize() * SmallTextShare;
+    private static float SmallText => Look.SmallText;
+
+    private static Vector2 Padding => new Vector2(Look.PanelPaddingX, Look.PanelPaddingY) * Scale;
 
     /// <summary>The room the record mark takes before a name.</summary>
-    private static float MarkWidth => Look.IconWidth(RecordMark, SmallText * MarkShare) + LabelGap * Scale;
+    private static float MarkWidth => Look.GlyphWidth(RecordMark, SmallText * MarkShare) + LabelGap * Scale;
 
     /// <summary>The panel's height, or zero when there is nothing to show.</summary>
-    public float Height(float width, float maxListHeight)
+    public float Height(float width, float maxHeight)
     {
-        var innerWidth = width - 2 * Look.PaddingX * Scale;
+        var innerWidth = width - 2 * Padding.X;
         LayOut(innerWidth);
 
-        var content = ListHeight(maxListHeight) + FooterHeight(innerWidth);
-        return content == 0 ? 0 : content + 2 * Look.PaddingY * Scale;
+        var list = session.Matches is null ? 0 : rows.Length == 0 ? SmallText : stack.Height;
+        var content = list + FooterHeight(innerWidth);
+        return content == 0 ? 0 : Math.Min(maxHeight, content + 2 * Padding.Y);
     }
 
-    /// <summary>Draws the panel. <see cref="Height"/> must have been asked for the same width this frame.</summary>
-    public void Draw(Vector2 origin, Vector2 size, float maxListHeight)
+    /// <summary>Draws the panel in a window of its own. <see cref="Height"/> must have been asked for the same width this frame.</summary>
+    public void Draw(Vector2 position, Vector2 size)
     {
-        Look.Panel(origin, origin + size, Look.ListBackground, Look.ListBorder);
+        IsHovered = false;
+        if (size.Y == 0) return;
 
-        var padding = new Vector2(Look.PaddingX, Look.PaddingY) * Scale;
-        var inner = origin + padding;
-        var innerWidth = size.X - 2 * padding.X;
-        var listHeight = ListHeight(maxListHeight);
-
-        if (session.Matches is { } matches)
+        if (PanelWindow.Begin("###CentralSearchBarList", position, size, ImGuiWindowFlags.NoFocusOnAppearing))
         {
-            if (rows.Length == 0) Look.Text(NothingFound, inner, SmallText, Look.Grey);
-            else DrawList(matches, inner, innerWidth, listHeight);
+            IsHovered = PanelWindow.IsHovered;
+            look.DrawPanel(position, position + size);
+
+            var inner = position + Padding;
+            var innerSize = size - 2 * Padding;
+            var listHeight = innerSize.Y - FooterHeight(innerSize.X);
+            if (session.Matches is { } matches)
+            {
+                if (rows.Length == 0) Look.Text(NothingFound, inner, SmallText, Look.Note);
+                else DrawList(matches, inner, innerSize.X, listHeight);
+            }
+
+            DrawFooter(inner + new Vector2(0, listHeight), innerSize.X);
         }
 
-        DrawFooter(inner + new Vector2(0, listHeight), innerWidth);
-    }
-
-    private float ListHeight(float maxHeight)
-    {
-        if (session.Matches is null) return 0;
-
-        return rows.Length == 0 ? SmallText : Math.Min(maxHeight, stack.Height);
+        ImGui.End();
     }
 
     private void LayOut(float width)
@@ -99,7 +104,7 @@ internal sealed class ResultList(SearchSession session, PendingOpen pendingOpen,
 
     private Row LayOut(ItemHit hit, float width, float markWidth)
     {
-        var textWidth = width - (IconSize + IconGap) * Scale;
+        var textWidth = width - (Look.IconCell + IconGap) * Scale;
         var total = $"{hit.Total:N0}";
         var nameWidth = textWidth - TextWidth(total) - LocationGap * Scale;
         var nameHeight = TextWidth(hit.Name) <= nameWidth
@@ -121,7 +126,7 @@ internal sealed class ResultList(SearchSession session, PendingOpen pendingOpen,
 
         var placeLines = spots[^1].Amount.Line + 1;
         var textHeight = nameHeight + placeLines * (SmallText + LineGap * Scale);
-        var height = Math.Max(IconSize * Scale, textHeight) + 2 * RowPadding * Scale;
+        var height = Math.Max(Look.IconCell * Scale, textHeight) + 2 * RowPadding * Scale;
         return new(hit, total, nameWidth, nameHeight, places, spots, textHeight, height);
     }
 
@@ -146,20 +151,17 @@ internal sealed class ResultList(SearchSession session, PendingOpen pendingOpen,
         }
 
         ImGui.SetCursorScreenPos(top);
-
         ImGui.Dummy(new Vector2(width, stack.Height));
     }
 
     private void DrawRow(Row row, Vector2 origin, float width)
     {
-        var iconSize = IconSize * Scale;
-        var icon = origin + new Vector2(0, (row.Height - iconSize) / 2);
-        ImGui.GetWindowDrawList().AddImageRounded(
-            icons.Of(row.Hit.ItemId), icon, icon + new Vector2(iconSize), Vector2.Zero, Vector2.One, Look.White, IconRounding * Scale);
+        var cell = Look.IconCell * Scale;
+        look.DrawIcon(icons.Of(row.Hit.ItemId), origin + new Vector2(0, (row.Height - cell) / 2));
 
-        var name = origin + new Vector2(iconSize + IconGap * Scale, (row.Height - row.TextHeight) / 2);
-        Look.Text(row.Hit.Name, name, ImGui.GetFontSize(), Look.Gold, row.NameWidth);
-        Look.Text(row.Total, new(origin.X + width - TextWidth(row.Total), name.Y), ImGui.GetFontSize(), Look.Gold);
+        var name = origin + new Vector2(cell + IconGap * Scale, (row.Height - row.TextHeight) / 2);
+        Look.Text(row.Hit.Name, name, ImGui.GetFontSize(), Look.Name, row.NameWidth);
+        Look.Text(row.Total, new(origin.X + width - TextWidth(row.Total), name.Y), ImGui.GetFontSize(), Look.Name);
 
         var firstLine = name + new Vector2(0, row.NameHeight + LineGap * Scale);
         for (var i = 0; i < row.Places.Length; i++)
@@ -169,8 +171,8 @@ internal sealed class ResultList(SearchSession session, PendingOpen pendingOpen,
             var amount = PositionOf(row.Spots[i].Amount);
             var isHovered = place.Opens is { } target && DrawLink(i, place, target, label, amount);
 
-            if (place.MarkWidth > 0) DrawMark(label);
-            Look.Text(place.Name, label + new Vector2(place.MarkWidth, 0), SmallText, isHovered ? Look.White : Look.Grey);
+            if (place.MarkWidth > 0) DrawMark(label, Look.Place);
+            Look.Text(place.Name, label + new Vector2(place.MarkWidth, 0), SmallText, isHovered ? Look.White : Look.Place);
             Look.Text(place.Amount, amount, SmallText, Look.White);
         }
 
@@ -204,40 +206,37 @@ internal sealed class ResultList(SearchSession session, PendingOpen pendingOpen,
         }
     }
 
-    private static void DrawMark(Vector2 position) =>
-        Look.Icon(RecordMark, position + new Vector2(0, SmallText * (1 - MarkShare) / 2), SmallText * MarkShare, Look.Grey);
+    private static void DrawMark(Vector2 position, uint colour) =>
+        Look.Glyph(RecordMark, position + new Vector2(0, SmallText * (1 - MarkShare) / 2), SmallText * MarkShare, colour);
 
     private float FooterHeight(float width)
     {
         var notes = Notes().Sum(note => NoteHeight(note, width) + LineGap * Scale);
-        return notes == 0 ? 0 : notes + RuleHeight();
+        return notes == 0 ? 0 : notes + RuleRoom();
     }
 
     private void DrawFooter(Vector2 origin, float width)
     {
         var notes = Notes().ToArray();
-        if (notes.Length > 0 && session.Matches is not null)
-        {
-            var rule = origin + new Vector2(0, RuleMargin * Scale);
-            ImGui.GetWindowDrawList().AddLine(rule, rule + new Vector2(width, 0), Look.Rule, Scale);
-        }
+        if (notes.Length > 0 && session.Matches is not null) look.DrawRule(origin + new Vector2(0, RuleMarginTop * Scale), width);
 
-        var y = origin.Y + RuleHeight();
+        var y = origin.Y + RuleRoom();
         foreach (var note in notes)
         {
             var position = new Vector2(origin.X, y);
-            if (note.HasMark) DrawMark(position);
-            Look.Text(note.Text, position + new Vector2(NoteIndent(note), 0), SmallText, Look.Grey, width - NoteIndent(note));
+            if (note.HasMark) DrawMark(position, Look.Note);
+            Look.Text(note.Text, position + new Vector2(NoteIndent(note), 0), SmallText, Look.Note, width - NoteIndent(note));
             y += NoteHeight(note, width) + LineGap * Scale;
         }
     }
 
-    private float RuleHeight() => session.Matches is null ? 0 : 2 * RuleMargin * Scale;
+    private float RuleRoom() =>
+        session.Matches is null ? 0 : (RuleMarginTop + Look.RuleHeight + RuleMarginBottom) * Scale;
 
     private static float NoteIndent(Note note) => note.HasMark ? MarkWidth : 0;
 
     private static float NoteHeight(Note note, float width) =>
-        ImGui.CalcTextSize(note.Text, false, (width - NoteIndent(note)) / SmallTextShare).Y * SmallTextShare;
+        ImGui.CalcTextSize(note.Text, false, (width - NoteIndent(note)) / Look.SmallTextShare).Y * Look.SmallTextShare;
 
     private IEnumerable<Note> Notes()
     {
@@ -263,7 +262,7 @@ internal sealed class ResultList(SearchSession session, PendingOpen pendingOpen,
         return width;
     }
 
-    private float SmallTextWidth(string text) => TextWidth(text) * SmallTextShare;
+    private float SmallTextWidth(string text) => TextWidth(text) * Look.SmallTextShare;
 
     /// <param name="MarkWidth">The room for the record mark before the name, or zero when the amount is live.</param>
     /// <param name="Opens">The window a click opens, or null when the place cannot be opened.</param>
