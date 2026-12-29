@@ -19,6 +19,14 @@ public sealed class Plugin : IDalamudPlugin
 {
     private const string Command = "/wmi";
     private const string ConfigArgument = "config";
+    private const string TalkWindow = "Talk";
+
+    private static readonly ConditionFlag[] Busy =
+    [
+        ConditionFlag.OccupiedInEvent, ConditionFlag.OccupiedInQuestEvent, ConditionFlag.OccupiedInCutSceneEvent,
+        ConditionFlag.Occupied, ConditionFlag.Occupied30, ConditionFlag.Occupied33, ConditionFlag.Occupied38, ConditionFlag.Occupied39,
+    ];
+
     private static readonly TimeSpan RetainerNameInterval = TimeSpan.FromSeconds(1);
 
     private readonly IDalamudPluginInterface pluginInterface;
@@ -44,13 +52,12 @@ public sealed class Plugin : IDalamudPlugin
     private readonly SearchHotkeys hotkeys = new();
     private readonly HotkeyCapture hotkeyCapture = new();
     private readonly AutoClose autoClose = new();
+    private readonly BellVisit bell = new();
     private readonly InputRelease inputRelease = new();
     private readonly Keyboard keyboard = new();
 
     private TimeSpan retainerNamesDueAt;
     private bool failureLogged;
-
-    private bool IsAtBell => condition[ConditionFlag.OccupiedSummoningBell];
 
     public Plugin(
         IDalamudPluginInterface pluginInterface, IFramework framework, IClientState clientState, ICondition condition,
@@ -118,7 +125,9 @@ public sealed class Plugin : IDalamudPlugin
         try
         {
             var now = TimeSpan.FromMilliseconds(Environment.TickCount64);
-            shownWindows.Update(gameWindows.Shown(IsAtBell), gameWindows.Focused());
+            bell.Update(condition[ConditionFlag.OccupiedSummoningBell],
+                        busy: gameWindows.IsShown(TalkWindow) || Busy.Any(flag => condition[flag]), now);
+            shownWindows.Update(gameWindows.Shown(bell.IsOn), gameWindows.Focused());
             if (hotkeyCapture.IsOn) CaptureHotkey();
             else if (clientState.IsLoggedIn) HandleInput();
 
@@ -171,8 +180,8 @@ public sealed class Plugin : IDalamudPlugin
         var keys = keyboard.Read(config.Hotkey);
         shownWindows.Point(
             keys.LeftButton, ImGui.GetIO().WantCaptureMouse ? null : ImGui.GetMousePos() - ImGui.GetMainViewport().Pos);
-        // Between the bell's windows none may be open for a moment, and the search must last.
-        var canMark = shownWindows.Any || IsAtBell;
+        // A retainer talks between the bell's windows, and the search must last until the next one.
+        var canMark = shownWindows.Any || bell.IsOn;
         var box = window.TakeBoxState();
         var typingElsewhere = Keyboard.IsGameTextInputActive() || ImGui.GetIO().WantTextInput;
         var decision = hotkeys.Update(keys, config.Hotkey, box, typingElsewhere, canOpen: canMark || !config.OnlyWithWindows);
@@ -191,7 +200,12 @@ public sealed class Plugin : IDalamudPlugin
         }
 
         if (inputRelease.Releases(keys.LeftButton || keys.RightButton, window.IsHovered, shownWindows.HasOpened)) window.ReleaseInput();
-        if (autoClose.Closes(keys.LeftButton, box, window.IsHovered, canMark)) session.Close();
+        if (autoClose.Closes(keys.LeftButton, box, window.IsHovered, canMark))
+        {
+            log.Information("Closed the search: no window left, click {Click}, conditions {Conditions}", keys.LeftButton,
+                            string.Join(", ", Enum.GetValues<ConditionFlag>().Where(flag => condition[flag]).Distinct()));
+            session.Close();
+        }
     }
 
     private void RememberRetainerNames(TimeSpan now)
