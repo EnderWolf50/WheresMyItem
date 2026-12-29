@@ -37,7 +37,6 @@ public sealed class PendingOpen
         if (Target?.MainCommand != target.MainCommand) expiresAt = null;
 
         Target = target;
-        selectTabAt = TimeSpan.Zero;
     }
 
     public void Cancel() => Target = null;
