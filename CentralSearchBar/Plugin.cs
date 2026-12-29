@@ -15,6 +15,7 @@ namespace CentralSearchBar;
 public sealed class Plugin : IDalamudPlugin
 {
     private const string Command = "/csb";
+    private const string ConfigArgument = "config";
     private static readonly TimeSpan RetainerNameInterval = TimeSpan.FromSeconds(1);
 
     private readonly IDalamudPluginInterface pluginInterface;
@@ -26,6 +27,8 @@ public sealed class Plugin : IDalamudPlugin
 
     private readonly SearchSession session;
     private readonly SearchWindow window;
+    private readonly PlacementEditor placementEditor;
+    private readonly SettingsWindow settings;
     private readonly GameWindows gameWindows;
     private readonly WindowHighlighter highlighter;
     private readonly WindowOpener opener;
@@ -54,18 +57,28 @@ public sealed class Plugin : IDalamudPlugin
         session = new(index,
                       new AllaganToolsSource(pluginInterface, log).TakeSnapshot,
                       new ConflictingPlugins(pluginInterface).FindNotice);
-        retainerNames = new(pluginInterface.GetPluginConfig() as Configuration ?? new Configuration(), pluginInterface);
+        var config = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        retainerNames = new(config, pluginInterface);
+
         var look = new Look(new UiTextures(textures));
-        window = new(session, new ResultList(session, pendingOpen, retainerNames, new ItemIcons(data, textures), look), look);
+        var icons = new ItemIcons(data, textures);
+        window = new(session, config.Placement, new ResultList(session, pendingOpen, retainerNames, icons, look), look);
+        placementEditor = new(config.Placement, new ResultList(SampleSearch.Create(), pendingOpen, retainerNames, icons, look),
+                              look, () => pluginInterface.SavePluginConfig(config));
+        settings = new(placementEditor);
         gameWindows = new(gameGui);
         highlighter = new(gameWindows);
         opener = new(pendingOpen, gameWindows);
 
         framework.Update += OnUpdate;
         clientState.Logout += OnLogout;
-        pluginInterface.UiBuilder.Draw += window.Draw;
+        pluginInterface.UiBuilder.Draw += Draw;
         pluginInterface.UiBuilder.OpenMainUi += FocusSearch;
-        commands.AddHandler(Command, new CommandInfo(OnCommand) { HelpMessage = "開關中央搜尋列（和 Ctrl+F 相同）" });
+        pluginInterface.UiBuilder.OpenConfigUi += settings.Open;
+        commands.AddHandler(Command, new CommandInfo(OnCommand)
+        {
+            HelpMessage = $"開關中央搜尋列（和 Ctrl+F 相同）。{Command} {ConfigArgument}：設定搜尋框與清單的位置。",
+        });
     }
 
     public void Dispose()
@@ -78,8 +91,9 @@ public sealed class Plugin : IDalamudPlugin
         }).Wait();
 
         commands.RemoveHandler(Command);
+        pluginInterface.UiBuilder.OpenConfigUi -= settings.Open;
         pluginInterface.UiBuilder.OpenMainUi -= FocusSearch;
-        pluginInterface.UiBuilder.Draw -= window.Draw;
+        pluginInterface.UiBuilder.Draw -= Draw;
         clientState.Logout -= OnLogout;
     }
 
@@ -108,8 +122,17 @@ public sealed class Plugin : IDalamudPlugin
         }
     }
 
+    private void Draw()
+    {
+        settings.Draw();
+        if (placementEditor.IsOn) placementEditor.Draw();
+        else window.Draw();
+    }
+
     private void HandleInput()
     {
+        if (placementEditor.IsOn) return;
+
         var keys = keyboard.Read();
         var box = window.TakeBoxState();
         var typingElsewhere = Keyboard.IsGameTextInputActive() || ImGui.GetIO().WantTextInput;
@@ -148,7 +171,8 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnCommand(string command, string args)
     {
-        if (session.IsOpen) session.Close();
+        if (args.Trim().Equals(ConfigArgument, StringComparison.OrdinalIgnoreCase)) settings.Open();
+        else if (session.IsOpen) session.Close();
         else FocusSearch();
     }
 

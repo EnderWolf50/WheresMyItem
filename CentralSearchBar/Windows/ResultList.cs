@@ -26,6 +26,9 @@ internal sealed class ResultList(
     private const float RuleMarginBottom = 3;
     private const float ScrollbarSize = 6;
 
+    /// <summary>The height of a panel with one row, at scale 1.</summary>
+    public const float MinHeight = Look.IconCell + 2 * RowPadding + 2 * Look.PanelPaddingY;
+
     private const float MarkShare = 0.85f;
     private const FontAwesomeIcon RecordMark = FontAwesomeIcon.Clock;
     private const string NothingFound = "沒有持有符合的道具";
@@ -62,23 +65,24 @@ internal sealed class ResultList(
     }
 
     /// <summary>Draws the panel in a window of its own. <see cref="Height"/> must have been asked for the same width this frame.</summary>
-    public void Draw(Vector2 position, Vector2 size)
+    public void Draw(Frame frame)
     {
         IsHovered = false;
-        if (size.Y == 0) return;
+        if (frame.Size.Y == 0) return;
 
-        if (PanelWindow.Begin("###CentralSearchBarList", position, size, ImGuiWindowFlags.NoFocusOnAppearing))
+        if (PanelWindow.Begin("###CentralSearchBarList", frame, ImGuiWindowFlags.NoFocusOnAppearing))
         {
             IsHovered = PanelWindow.IsHovered;
-            look.DrawPanel(position, position + size);
+            var origin = ImGui.GetWindowPos();
+            look.DrawPanel(origin, origin + frame.Size);
 
-            var inner = position + Padding;
-            var innerSize = size - 2 * Padding;
-            var listHeight = innerSize.Y - FooterHeight(innerSize.X);
+            var inner = origin + Padding;
+            var innerSize = frame.Size - 2 * Padding;
+            var listHeight = Math.Max(innerSize.Y - FooterHeight(innerSize.X), 0);
             if (session.Matches is { } matches)
             {
                 if (rows.Length == 0) Look.Text(NothingFound, inner, SmallText, Look.Note);
-                else DrawList(matches, inner, innerSize.X, listHeight);
+                else if (listHeight > 0) DrawList(matches, inner, innerSize.X, listHeight);
             }
 
             DrawFooter(inner + new Vector2(0, listHeight), innerSize.X);

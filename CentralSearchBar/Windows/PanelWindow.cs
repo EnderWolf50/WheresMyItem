@@ -1,4 +1,5 @@
 using System.Numerics;
+using CentralSearchBar.Core;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
 
@@ -16,11 +17,12 @@ internal static class PanelWindow
         ImGui.IsWindowHovered(ImGuiHoveredFlags.RootAndChildWindows | ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
 
     /// <summary>Like <c>ImGui.Begin</c>, which <c>ImGui.End</c> must follow whatever it returns.</summary>
-    public static bool Begin(string id, Vector2 position, Vector2 size, ImGuiWindowFlags flags = ImGuiWindowFlags.None)
+    public static bool Begin(string id, Frame frame, ImGuiWindowFlags flags = ImGuiWindowFlags.None)
     {
-        ImGui.SetNextWindowViewport(ImGui.GetMainViewport().ID);
-        ImGui.SetNextWindowPos(position);
-        ImGui.SetNextWindowSize(size);
+        var viewport = ImGui.GetMainViewport();
+        ImGui.SetNextWindowViewport(viewport.ID);
+        ImGui.SetNextWindowPos(viewport.Pos + frame.Position);
+        ImGui.SetNextWindowSize(frame.Size);
         using var style = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, Vector2.Zero)
                                 .Push(ImGuiStyleVar.WindowBorderSize, 0f)
                                 .Push(ImGuiStyleVar.WindowMinSize, Vector2.One);

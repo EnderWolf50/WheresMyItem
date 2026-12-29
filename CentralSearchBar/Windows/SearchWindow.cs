@@ -7,15 +7,8 @@ using Dalamud.Interface.Utility.Raii;
 namespace CentralSearchBar.Windows;
 
 /// <summary>The search box, with the result list beside it.</summary>
-internal sealed class SearchWindow(SearchSession session, ResultList results, Look look)
+internal sealed class SearchWindow(SearchSession session, SearchPlacement placement, ResultList results, Look look)
 {
-    // Sizes at scale 1.
-    private const float Width = 340;
-    private const float Height = 28;
-    private const float ListGap = 6;
-    private const float BottomMargin = 120;
-
-    private const float MaxListShareOfScreen = 0.4f;
     private const int MaxTextBytes = 200;
     private const string ClearLabel = "清除";
 
@@ -45,23 +38,22 @@ internal sealed class SearchWindow(SearchSession session, ResultList results, Lo
     {
         if (!session.IsOpen) return;
 
-        var viewport = ImGui.GetMainViewport();
-        var size = new Vector2(Width, Height) * Scale;
-        var box = viewport.Pos + new Vector2((viewport.Size.X - size.X) / 2, viewport.Size.Y - BottomMargin * Scale - size.Y);
-
-        var listHeight = results.Height(size.X, viewport.Size.Y * MaxListShareOfScreen);
+        var layout = SearchLayout.Of(placement);
+        var width = SearchLayout.Width * Scale;
         if (focusRequested) ImGui.SetNextWindowFocus();
-        results.Draw(box - new Vector2(0, ListGap * Scale + listHeight), size with { Y = listHeight });
+        results.Draw(layout.List.Fit(new(width, results.Height(width, layout.List.MaxHeight))));
 
         if (focusRequested) ImGui.SetNextWindowFocus();
-        DrawBox(box, size);
+        DrawBox(layout.Box);
     }
 
-    private void DrawBox(Vector2 position, Vector2 size)
+    private void DrawBox(Frame box)
     {
-        if (PanelWindow.Begin("###CentralSearchBar", position, size))
+        if (PanelWindow.Begin("###CentralSearchBar", box))
         {
             isBoxHovered = PanelWindow.IsHovered;
+            var position = ImGui.GetWindowPos();
+            var size = box.Size;
             look.DrawInput(position, position + size, isTyping);
 
             var hasText = session.Text.Length > 0;

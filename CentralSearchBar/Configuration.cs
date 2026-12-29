@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CentralSearchBar.Core;
 using Dalamud.Configuration;
 
 namespace CentralSearchBar;
@@ -11,4 +12,6 @@ public sealed class Configuration : IPluginConfiguration
 
     /// <summary>Names by retainer id. The client only knows them after a visit to a summoning bell.</summary>
     public Dictionary<ulong, string> RetainerNames = [];
+
+    public SearchPlacement Placement = new();
 }

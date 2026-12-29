@@ -28,6 +28,8 @@ internal sealed class Look(UiTextures textures)
     public static readonly uint Button = Colour(0xBBBBBB);
     public static readonly uint LinkUnderline = Colour(0x998A5C);
     public static readonly uint LinkHover = Colour(0xC8B668, 0.33f);
+    public static readonly uint Outline = Colour(0xC8B668);
+    public static readonly uint OutlineText = Colour(0x161616);
 
     private const float IconSize = 36;
     private const float IconFrameSize = 44;
