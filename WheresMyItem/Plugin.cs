@@ -82,7 +82,7 @@ public sealed class Plugin : IDalamudPlugin
         pluginInterface.UiBuilder.OpenConfigUi += settings.Open;
         commands.AddHandler(Command, new CommandInfo(OnCommand)
         {
-            HelpMessage = $"開關搜尋列。{Command} {ConfigArgument}：開啟設定。",
+            HelpMessage = $"開關搜尋列\n{Command} {ConfigArgument} → 開啟設定",
         });
     }
 
