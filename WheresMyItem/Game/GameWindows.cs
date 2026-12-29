@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Numerics;
 using WheresMyItem.Core;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.UI;
@@ -10,7 +11,9 @@ namespace WheresMyItem.Game;
 /// <summary>The windows of <see cref="WindowLayout"/> as the game has them right now.</summary>
 internal sealed unsafe class GameWindows(IGameGui gameGui)
 {
-    public bool AnyShown => WindowLayout.All.Any(window => IsShown(window.Addon));
+    /// <summary>The windows on screen and where they are, in pixels.</summary>
+    public (string Name, Frame Frame)[] Shown() =>
+        [.. WindowLayout.All.Where(window => IsShown(window.Addon)).Select(window => (window.Addon, FrameOf(window.Addon)))];
 
     /// <summary>Whether the window is on screen, which it can be some frames before its nodes are loaded.</summary>
     public bool IsShown(string name)
@@ -38,6 +41,14 @@ internal sealed unsafe class GameWindows(IGameGui gameGui)
         "Character" => ((AddonCharacter*)addon)->TabIndex,
         _ => throw new ArgumentOutOfRangeException(nameof(window), window, "No TabIndex is known for this window."),
     };
+
+    private Frame FrameOf(string name)
+    {
+        var addon = Address(name);
+        var root = addon->RootNode;
+        var size = root == null ? Vector2.Zero : new Vector2(root->Width, root->Height) * addon->Scale;
+        return new(new(addon->X, addon->Y), size);
+    }
 
     private AtkUnitBase* Address(string name) => (AtkUnitBase*)gameGui.GetAddonByName(name).Address;
 }

@@ -33,6 +33,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly SettingsWindow settings;
     private readonly WindowSystem windows = new("WheresMyItem");
     private readonly GameWindows gameWindows;
+    private readonly ShownWindows shownWindows = new();
     private readonly WindowHighlighter highlighter;
     private readonly WindowOpener opener;
     private readonly RetainerNames retainerNames;
@@ -68,7 +69,7 @@ public sealed class Plugin : IDalamudPlugin
 
         var look = new Look(new UiTextures(textures));
         var icons = new ItemIcons(data, textures);
-        window = new(session, config.Placement, new ResultList(session, pendingOpen, retainerNames, icons, look), look,
+        window = new(session, config.Placement, shownWindows, new ResultList(session, pendingOpen, retainerNames, icons, look), look,
                      () => pluginInterface.SavePluginConfig(config));
         placementEditor = new(config.Placement, look, () => pluginInterface.SavePluginConfig(config));
         settings = new(hotkeyCapture, placementEditor, config, () => pluginInterface.SavePluginConfig(config), Keyboard.Describe);
@@ -110,6 +111,7 @@ public sealed class Plugin : IDalamudPlugin
         try
         {
             var now = TimeSpan.FromMilliseconds(Environment.TickCount64);
+            shownWindows.Update(gameWindows.Shown());
             if (hotkeyCapture.IsOn) CaptureHotkey();
             else if (clientState.IsLoggedIn) HandleInput();
 
@@ -162,8 +164,7 @@ public sealed class Plugin : IDalamudPlugin
         var keys = keyboard.Read(config.Hotkey);
         var box = window.TakeBoxState();
         var typingElsewhere = Keyboard.IsGameTextInputActive() || ImGui.GetIO().WantTextInput;
-        var windowShown = gameWindows.AnyShown;
-        var decision = hotkeys.Update(keys, config.Hotkey, box, typingElsewhere, canOpen: windowShown || !config.OnlyWithWindows);
+        var decision = hotkeys.Update(keys, config.Hotkey, box, typingElsewhere, canOpen: shownWindows.Any || !config.OnlyWithWindows);
 
         if (decision.SwallowKey && keyState.IsVirtualKeyValid(config.Hotkey.Key)) keyState[config.Hotkey.Key] = false;
         if (decision.SwallowEscape) keyState[VirtualKey.ESCAPE] = false;
@@ -178,7 +179,7 @@ public sealed class Plugin : IDalamudPlugin
                 break;
         }
 
-        if (autoClose.Closes(keys.LeftButton, box, window.IsHovered, windowShown)) session.Close();
+        if (autoClose.Closes(keys.LeftButton, box, window.IsHovered, shownWindows.Any)) session.Close();
     }
 
     private void RememberRetainerNames(TimeSpan now)

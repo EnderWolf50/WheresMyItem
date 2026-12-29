@@ -26,7 +26,17 @@ public sealed class SearchPlacement
     /// </summary>
     public ScreenPoint? List { get; set; }
 
-    public void Reset() => Box = List = null;
+    /// <summary>Whether the box sits beside the window opened last, while there is one.</summary>
+    public bool AttachesToWindows { get; set; }
+
+    /// <summary>Where it sits there, or null for the default spot.</summary>
+    public WindowSpot? Spot { get; set; }
+
+    public void Reset()
+    {
+        Box = List = null;
+        Spot = null;
+    }
 }
 
 /// <summary>The room for the list, whose height is only known once it is filled.</summary>
@@ -75,8 +85,10 @@ public static class Placement
                    ? Math.Min(Math.Max(edge, minHeight), screen.Y)
                    : Math.Max(Math.Min(edge, screen.Y - minHeight), 0);
         var room = growsUp ? edge : screen.Y - edge;
-        return new(ClampStart(left, width, screen.X), edge, growsUp, Math.Min(room, screen.Y * MaxListShareOfScreen));
+        return new(ClampStart(left, width, screen.X), edge, growsUp, MaxListHeight(room, screen));
     }
+
+    public static float MaxListHeight(float room, Vector2 screen) => Math.Min(room, screen.Y * MaxListShareOfScreen);
 
     /// <summary>
     /// A bar in line with the box, in the first free spot of: below it, above it, below the list, above the list.
@@ -117,10 +129,10 @@ public static class Placement
 
     private static bool IsInLowerHalf(float y, Vector2 screen) => y > screen.Y / 2;
 
-    private static bool Overlap(Frame a, Frame b) =>
+    public static bool Overlap(Frame a, Frame b) =>
         a.Position.X < b.End.X && b.Position.X < a.End.X && a.Position.Y < b.End.Y && b.Position.Y < a.End.Y;
 
-    private static Frame KeepOnScreen(Frame frame, Vector2 screen) => frame with
+    public static Frame KeepOnScreen(Frame frame, Vector2 screen) => frame with
     {
         Position = new(ClampStart(frame.Position.X, frame.Size.X, screen.X),
                        ClampStart(frame.Position.Y, frame.Size.Y, screen.Y)),

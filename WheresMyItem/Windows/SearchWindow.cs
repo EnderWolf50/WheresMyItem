@@ -9,7 +9,8 @@ namespace WheresMyItem.Windows;
 
 /// <summary>The search box, with the result list beside it. The box is moved by its magnifier.</summary>
 internal sealed class SearchWindow(
-    SearchSession session, SearchPlacement placement, ResultList results, Look look, Action savePlacement)
+    SearchSession session, SearchPlacement placement, ShownWindows windows, ResultList results, Look look,
+    Action savePlacement)
 {
     private const int MaxTextBytes = 200;
 
@@ -49,23 +50,24 @@ internal sealed class SearchWindow(
             return;
         }
 
-        var layout = SearchLayout.Of(placement);
+        var layout = SearchLayout.Of(placement, windows);
         var width = SearchLayout.Width * Scale;
         if (focusRequested) ImGui.SetNextWindowFocus();
         results.Draw(layout.List.Fit(new(width, results.Height(width, layout.List.MaxHeight))));
 
         if (focusRequested) ImGui.SetNextWindowFocus();
-        DrawBox(layout.Box);
+        DrawBox(layout);
     }
 
-    private void DrawBox(Frame box)
+    private void DrawBox(SearchLayout layout)
     {
+        var box = layout.Box;
         if (PanelWindow.Begin("###WheresMyItem", box))
         {
             isBoxHovered = PanelWindow.IsHovered;
             var position = ImGui.GetWindowPos();
             look.DrawInput(position, position + box.Size, isTyping);
-            DrawHandle(position, box);
+            DrawHandle(position, layout);
             DrawInput(position, box.Size);
         }
 
@@ -73,8 +75,9 @@ internal sealed class SearchWindow(
     }
 
     /// <summary>The magnifier: dragging it moves the box, and a click on it enters the field like one anywhere else.</summary>
-    private void DrawHandle(Vector2 position, Frame box)
+    private void DrawHandle(Vector2 position, SearchLayout layout)
     {
+        var box = layout.Box;
         var size = new Vector2((Look.InputTextInset - TextPadding) * Scale, box.Size.Y);
         ImGui.SetCursorScreenPos(position);
         ImGui.InvisibleButton("##handle", size);
@@ -90,7 +93,10 @@ internal sealed class SearchWindow(
         {
             hasMoved = true;
             var moved = box with { Position = mouse - grabbedAt - ImGui.GetMainViewport().Pos };
-            placement.Box = Placement.BoxPlaceOf(moved, SearchLayout.Screen);
+            if (layout.Window is { } window)
+                placement.Spot = WindowAttachment.SpotOf(moved, window, Scale, SearchLayout.Screen);
+            else
+                placement.Box = Placement.BoxPlaceOf(moved, SearchLayout.Screen);
         }
 
         if (ImGui.IsItemHovered() || ImGui.IsItemActive())

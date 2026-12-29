@@ -64,6 +64,13 @@ internal sealed class SettingsWindow : Window
         }
 
         if (ImGui.Checkbox("只在可搜尋的視窗開啟時啟用", ref config.OnlyWithWindows)) save();
+
+        var attaches = config.Placement.AttachesToWindows;
+        if (ImGui.Checkbox("吸附在視窗上", ref attaches))
+        {
+            config.Placement.AttachesToWindows = attaches;
+            save();
+        }
     }
 
     private static bool DrawRow(string label, string button)
