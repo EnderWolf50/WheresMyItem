@@ -13,6 +13,10 @@ public sealed class ItemIndex(IEnumerable<ItemEntry> items, Func<uint, string>? 
 {
     private readonly ItemEntry[] items = [.. items.Where(item => !string.IsNullOrWhiteSpace(item.Name))];
 
+    /// <summary>The same items by the name a window shows.</summary>
+    public ItemNames Names => names ??= new(items);
+
+    private ItemNames? names;
     private HashSet<string>? jobs;
     private Dictionary<uint, string>? descriptions;
 

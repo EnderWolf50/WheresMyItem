@@ -90,7 +90,7 @@ public sealed class Plugin : IDalamudPlugin
         settings = new(hotkeyCapture, placementEditor, config, () => pluginInterface.SavePluginConfig(config), Keyboard.Describe);
         windows.AddWindow(settings);
         gameWindows = new(gameGui);
-        highlighter = new(gameWindows);
+        highlighter = new(gameWindows, index.Names, log);
         opener = new(pendingOpen, gameWindows);
 
         framework.Update += OnUpdate;

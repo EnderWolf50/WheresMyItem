@@ -1,16 +1,19 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using WheresMyItem.Core;
+using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using FFXIVClientStructs.Interop;
+using Lumina.Text.ReadOnly;
 
 namespace WheresMyItem.Game;
 
-/// <summary>Dims the slots that do not match in every open bag window, and the tabs and retainers without a match.</summary>
-internal sealed unsafe class WindowHighlighter(GameWindows windows)
+/// <summary>Dims what does not match in every open window: slots, shop rows, and the tabs and retainers without a match.</summary>
+internal sealed unsafe class WindowHighlighter(GameWindows windows, ItemNames names, IPluginLog log)
 {
     private static readonly Rgb Dimmed = Rgb.Grey(20), DimmedTab = Rgb.Grey(40);
 
@@ -20,6 +23,7 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows)
     private const uint GearItemNodeId = 5;
 
     private readonly NodeTint tint = new();
+    private readonly HashSet<string> reportedShops = [];
 
     /// <summary>
     /// Repaints every window, or gives them their own colours back when there is no search. Runs every frame, because
@@ -31,6 +35,7 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows)
         {
             PaintAll(matches);
             PaintRetainers(retainersWithout);
+            PaintShops(matches);
         }
         else if (!tint.IsEmpty) Restore();
     }
@@ -41,6 +46,7 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows)
         {
             PaintAll(null);
             PaintRetainers(null);
+            PaintShops(null);
         }
         finally
         {
@@ -124,8 +130,7 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows)
         // A row that is not in use now may be one we dimmed, and the list would show it again.
         if (dimmed is null)
         {
-            for (var i = 0; i < list->UldManager.NodeListCount; i++)
-                if (list->UldManager.NodeList[i] != null) tint.Set(list->UldManager.NodeList[i], null);
+            foreach (var node in NodesOf(&list->UldManager)) tint.Set(node.Value, null);
             return;
         }
 
@@ -140,6 +145,81 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows)
             var dim = addon->IsVisible && retainer != null && dimmed.Contains(retainer->RetainerId);
             tint.Set((AtkResNode*)row->OwnerNode, dim ? DimmedTab : null);
         }
+    }
+
+    /// <summary>Dims the rows that sell something else. A row whose item cannot be told keeps its colour.</summary>
+    private void PaintShops(ItemMatches? matches)
+    {
+        foreach (var shop in WindowLayout.Shops)
+        {
+            var addon = windows.Find(shop);
+            if (addon == null) continue;
+
+            var shown = addon->IsVisible ? matches : null;
+            foreach (var node in NodesOf(&addon->UldManager))
+            {
+                var list = ComponentOf(node.Value, ComponentType.List, ComponentType.TreeList);
+                if (list != null) PaintShopRows(shop, list, shown);
+            }
+        }
+    }
+
+    /// <summary>The list has a row for each line on screen and gives it another item while it scrolls.</summary>
+    private void PaintShopRows(string shop, AtkComponentBase* list, ItemMatches? matches)
+    {
+        var texts = new List<string>();
+        var named = 0;
+        foreach (var node in NodesOf(&list->UldManager))
+        {
+            var row = ComponentOf(node.Value, ComponentType.ListItemRenderer);
+            if (row == null) continue;
+
+            var dim = false;
+            if (matches is not null && node.Value->IsVisible())
+            {
+                var rowTexts = TextsIn(row);
+                var items = names.FindIn(rowTexts);
+                dim = items.Count > 0 && !items.Any(matches.Contains);
+                texts.AddRange(rowTexts);
+                if (items.Count > 0) named++;
+            }
+
+            tint.Set(node.Value, dim ? DimmedTab : null);
+        }
+
+        if (texts.Count > 0 && reportedShops.Add(shop))
+            log.Information("{Shop}: {Named} rows name an item; texts: {Texts}", shop, named, string.Join(" | ", texts.Take(12)));
+    }
+
+    private static string[] TextsIn(AtkComponentBase* row)
+    {
+        var texts = new List<string>();
+        foreach (var node in NodesOf(&row->UldManager))
+            if (node.Value->Type == NodeType.Text && node.Value->IsVisible())
+                texts.Add(new ReadOnlySeStringSpan(((AtkTextNode*)node.Value)->NodeText.AsSpan()).ExtractText());
+
+        return [.. texts.Where(text => text.Length > 0)];
+    }
+
+    private static Pointer<AtkResNode>[] NodesOf(AtkUldManager* manager)
+    {
+        if (manager->NodeList == null) return [];
+
+        var nodes = new List<Pointer<AtkResNode>>(manager->NodeListCount);
+        for (var i = 0; i < manager->NodeListCount; i++)
+            if (manager->NodeList[i] != null) nodes.Add(manager->NodeList[i]);
+
+        return [.. nodes];
+    }
+
+    /// <summary>The node's component when it is one of these kinds, or null.</summary>
+    private static AtkComponentBase* ComponentOf(AtkResNode* node, params ComponentType[] kinds)
+    {
+        if ((ushort)node->Type < 1000) return null;
+
+        var component = ((AtkComponentNode*)node)->Component;
+        var info = component == null ? null : (AtkUldComponentInfo*)component->UldManager.Objects;
+        return info != null && kinds.Contains(info->ComponentType) ? component : null;
     }
 
     private static bool HoldsAny(SlotRange range, ItemMatches matches)

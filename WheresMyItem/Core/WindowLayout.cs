@@ -58,6 +58,12 @@ public sealed record WindowLayout(string Addon, GridView[][] GridsByTab, TabNode
     /// <summary>The summoning bell's list of retainers. It shows no slots, so it has no layout.</summary>
     public const string RetainerList = "RetainerList";
 
+    /// <summary>The windows that sell or trade items, as lists of names. They show no slots either.</summary>
+    public static IReadOnlyList<string> Shops { get; } =
+    [
+        "Shop", "ShopExchangeCurrency", "ShopExchangeItem", "InclusionShop", "GrandCompanyExchange", "FreeCompanyCreditShop", "FreeShop",
+    ];
+
     public static IReadOnlyList<WindowLayout> All { get; } =
     [
         new("Inventory",

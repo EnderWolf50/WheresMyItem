@@ -15,7 +15,7 @@ internal sealed unsafe class GameWindows(IGameGui gameGui)
     private static readonly string[] BellMenus = ["SelectString", "RetainerSellList"];
 
     private static readonly string[] Names =
-        [.. WindowLayout.All.Select(window => window.Addon), WindowLayout.RetainerList, .. BellMenus];
+        [.. WindowLayout.All.Select(window => window.Addon), WindowLayout.RetainerList, .. WindowLayout.Shops, .. BellMenus];
 
     /// <summary>The windows on screen and where they are, in pixels.</summary>
     /// <param name="atBell">The player is using a summoning bell.</param>

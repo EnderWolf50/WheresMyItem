@@ -1,6 +1,6 @@
 # WheresMyItem Taiwan API 13 branch
 
-`api13` holds WheresMyItem, EnderWolf50's own plugin and not a fork: one search bar that marks matching items in every open bag window and lists where they are stored, for the Taiwan client (game 7.3) on Dalamud API 13. `docs/TW_API13_CHANGES.md` records where its facts come from and what is still unconfirmed in game. Read that record before changing this branch.
+`api13` holds WheresMyItem, EnderWolf50's own plugin and not a fork: one search bar that marks matching items in every open bag and shop window and lists where they are stored, for the Taiwan client (game 7.3) on Dalamud API 13. `docs/TW_API13_CHANGES.md` records where its facts come from and what is still unconfirmed in game. Read that record before changing this branch.
 
 ## Invariants
 
