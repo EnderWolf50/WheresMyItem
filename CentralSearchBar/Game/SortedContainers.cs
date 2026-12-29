@@ -1,0 +1,53 @@
+using CentralSearchBar.Core;
+using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.UI.Misc;
+
+namespace CentralSearchBar.Game;
+
+/// <summary>Reads a storage in the order the client displays it, which the game's own sorters hold.</summary>
+internal static unsafe class SortedContainers
+{
+    public static ulong ActiveRetainerId
+    {
+        get
+        {
+            var order = ItemOrderModule.Instance();
+            return order == null ? 0 : order->ActiveRetainerId;
+        }
+    }
+
+    /// <summary>The storage's sorter, or null when the game has none (not logged in, no retainer summoned).</summary>
+    public static ItemOrderModuleSorter* SorterOf(StorageKind storage)
+    {
+        var order = ItemOrderModule.Instance();
+        if (order == null) return null;
+
+        return storage switch
+        {
+            StorageKind.Bag => order->InventorySorter,
+            StorageKind.Saddlebag => order->SaddleBagSorter,
+            StorageKind.PremiumSaddlebag => order->PremiumSaddleBagSorter,
+            StorageKind.RetainerBag => order->RetainerSorter.TryGetValuePointer(order->ActiveRetainerId, out var sorter)
+                                           ? sorter->Value
+                                           : null,
+            >= StorageKind.ArmouryMainHand and <= StorageKind.ArmourySoulCrystal
+                => order->ArmourySorter[storage - StorageKind.ArmouryMainHand].Value,
+            _ => null,
+        };
+    }
+
+    /// <summary>The item the client shows at a display index, or null for an empty slot or a container that is not loaded.</summary>
+    public static InventoryItem* ItemAt(ItemOrderModuleSorter* sorter, int displayIndex)
+    {
+        if (sorter == null || displayIndex >= sorter->Items.Count) return null;
+
+        var entry = sorter->Items[displayIndex].Value;
+        if (entry == null) return null;
+
+        var container = InventoryManager.Instance()->GetInventoryContainer(sorter->InventoryType + entry->Page);
+        if (container == null || !container->IsLoaded) return null;
+
+        var item = container->GetInventorySlot(entry->Slot);
+        return item == null || item->ItemId == 0 ? null : item;
+    }
+}
