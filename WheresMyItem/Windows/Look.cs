@@ -37,7 +37,7 @@ internal sealed class Look(UiTextures textures)
     private const float ButtonGap = 6;
     private const float PanelMargin = 2.5f;
     private const float GlassSize = 18;
-    private const float HandleInset = 5;
+    private const float HandlePadding = 4;
     private const float GlassLeft = 13;
     private const float LineInset = 14;
     private const float LineBottom = 4;
@@ -95,8 +95,9 @@ internal sealed class Look(UiTextures textures)
     /// <summary>Shows that the magnifier can be grabbed.</summary>
     public void DrawHandleHover(Vector2 min, Vector2 max)
     {
-        var inset = new Vector2(HandleInset * Scale);
-        ImGui.GetWindowDrawList().AddRectFilled(min + inset, max - inset, LinkHover, HandleInset * Scale);
+        var centre = new Vector2(min.X + (GlassLeft + GlassSize / 2) * Scale, (min.Y + max.Y) / 2);
+        var half = new Vector2((GlassSize / 2 + HandlePadding) * Scale);
+        ImGui.GetWindowDrawList().AddRectFilled(centre - half, centre + half, LinkHover, HandlePadding * Scale);
     }
 
     /// <summary>A block to drag, like those of the client's own HUD layout, as large as a panel there looks.</summary>
