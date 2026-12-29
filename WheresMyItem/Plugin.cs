@@ -68,7 +68,8 @@ public sealed class Plugin : IDalamudPlugin
 
         var look = new Look(new UiTextures(textures));
         var icons = new ItemIcons(data, textures);
-        window = new(session, config.Placement, new ResultList(session, pendingOpen, retainerNames, icons, look), look);
+        window = new(session, config.Placement, new ResultList(session, pendingOpen, retainerNames, icons, look), look,
+                     () => pluginInterface.SavePluginConfig(config));
         placementEditor = new(config.Placement, look, () => pluginInterface.SavePluginConfig(config));
         settings = new(hotkeyCapture, placementEditor, config, () => pluginInterface.SavePluginConfig(config), Keyboard.Describe);
         windows.AddWindow(settings);

@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using WheresMyItem.Core;
 using Dalamud.Bindings.ImGui;
@@ -6,16 +7,23 @@ using Dalamud.Interface.Utility.Raii;
 
 namespace WheresMyItem.Windows;
 
-/// <summary>The search box, with the result list beside it.</summary>
-internal sealed class SearchWindow(SearchSession session, SearchPlacement placement, ResultList results, Look look)
+/// <summary>The search box, with the result list beside it. The box is moved by its magnifier.</summary>
+internal sealed class SearchWindow(
+    SearchSession session, SearchPlacement placement, ResultList results, Look look, Action savePlacement)
 {
     private const int MaxTextBytes = 200;
+
+    /// <summary>The room between the handle and the text, at scale 1.</summary>
+    private const float TextPadding = 4;
 
     private bool focusRequested;
     private bool selectAll;
     private bool isBoxHovered;
     private bool isTyping;
     private BoxState drawn;
+    private Vector2 grabbedAt;
+    private bool wasTyping;
+    private bool hasMoved;
 
     private static float Scale => ImGuiHelpers.GlobalScale;
 
@@ -35,7 +43,11 @@ internal sealed class SearchWindow(SearchSession session, SearchPlacement placem
 
     public void Draw()
     {
-        if (!session.IsOpen) return;
+        if (!session.IsOpen)
+        {
+            SaveMove();
+            return;
+        }
 
         var layout = SearchLayout.Of(placement);
         var width = SearchLayout.Width * Scale;
@@ -53,19 +65,63 @@ internal sealed class SearchWindow(SearchSession session, SearchPlacement placem
             isBoxHovered = PanelWindow.IsHovered;
             var position = ImGui.GetWindowPos();
             look.DrawInput(position, position + box.Size, isTyping);
+            DrawHandle(position, box);
             DrawInput(position, box.Size);
         }
 
         ImGui.End();
     }
 
+    /// <summary>The magnifier: dragging it moves the box, and a click on it enters the field like one anywhere else.</summary>
+    private void DrawHandle(Vector2 position, Frame box)
+    {
+        var size = new Vector2((Look.InputTextInset - TextPadding) * Scale, box.Size.Y);
+        ImGui.SetCursorScreenPos(position);
+        ImGui.InvisibleButton("##handle", size);
+
+        var mouse = ImGui.GetMousePos();
+        if (ImGui.IsItemActivated())
+        {
+            grabbedAt = mouse - position;
+            wasTyping = isTyping;
+        }
+
+        if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left))
+        {
+            hasMoved = true;
+            var moved = box with { Position = mouse - grabbedAt - ImGui.GetMainViewport().Pos };
+            placement.Box = Placement.BoxPlaceOf(moved, SearchLayout.Screen);
+        }
+
+        if (ImGui.IsItemHovered() || ImGui.IsItemActive())
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeAll);
+            look.DrawHandleHover(position, position + size);
+        }
+
+        if (!ImGui.IsItemDeactivated()) return;
+
+        // Pressing the handle took the keyboard from the field.
+        focusRequested = wasTyping || !hasMoved;
+        SaveMove();
+    }
+
+    private void SaveMove()
+    {
+        if (!hasMoved) return;
+
+        hasMoved = false;
+        savePlacement();
+    }
+
     private void DrawInput(Vector2 position, Vector2 size)
     {
-        ImGui.SetCursorScreenPos(position);
-        ImGui.SetNextItemWidth(size.X);
+        var inset = new Vector2((Look.InputTextInset - TextPadding) * Scale, 0);
+        ImGui.SetCursorScreenPos(position + inset);
+        ImGui.SetNextItemWidth(size.X - inset.X);
 
-        // The padding makes the field as large as the box, so a click anywhere on the box enters it.
-        var padding = new Vector2(Look.InputTextInset * Scale, (size.Y - ImGui.GetFontSize()) / 2);
+        // The padding makes the field as high as the box, so a click anywhere beside the handle enters it.
+        var padding = new Vector2(TextPadding * Scale, (size.Y - ImGui.GetFontSize()) / 2);
         using var style = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, padding).Push(ImGuiStyleVar.FrameBorderSize, 0f);
         using var colour = ImRaii.PushColor(ImGuiCol.FrameBg, 0u)
                                  .Push(ImGuiCol.FrameBgHovered, 0u)
