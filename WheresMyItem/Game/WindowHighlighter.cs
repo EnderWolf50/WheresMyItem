@@ -17,6 +17,9 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows, ItemNames na
 {
     private static readonly Rgb Dimmed = Rgb.Grey(20), DimmedTab = Rgb.Grey(40);
 
+    /// <summary>The opacity of a shop row that does not match, of 255.</summary>
+    private const byte FadedRow = 77;
+
     private const uint RetainerRowsNodeId = 27;
 
     /// <summary>The item in a gear slot of the character window. The slot's other nodes are its condition gauge.</summary>
@@ -184,7 +187,7 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows, ItemNames na
                 if (items.Count > 0) named++;
             }
 
-            tint.Set(node.Value, dim ? DimmedTab : null);
+            tint.Fade(node.Value, dim ? FadedRow : null);
         }
 
         if (texts.Count > 0 && reportedShops.Add(shop))
