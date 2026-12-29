@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using WheresMyItem.Core;
 using Xunit;
@@ -40,20 +41,19 @@ public class ShownWindowsTests
     }
 
     [Fact]
-    public void AHeldWindowKeepsItsPlaceUntilTheNextOneOpens()
+    public void ThePlacesOfTheLastWindowsStayUntilTheNextOneOpens()
     {
-        windows.Update([Armoury], null, hold: true);
-        windows.Update([], null, hold: true);
-        windows.Update([], null, hold: true);
-        Assert.False(windows.Any);
-        Assert.Equal(Armoury.Item2, windows.Current);
-
-        windows.Update([Bag], null, hold: true);
-        Assert.Equal(Bag.Item2, windows.Current);
-
-        windows.Update([], null, hold: true);
+        ShowBoth();
         windows.Update([], null);
-        Assert.Null(windows.Current);
+        windows.Update([], null);
+        windows.Point(true, new(10, 10));
+        Assert.False(windows.Any);
+        Assert.Equal(Bag.Item2, windows.Current);
+        Assert.Equal(2, windows.Frames.Count());
+
+        windows.Update([Armoury], null);
+        Assert.True(windows.HasOpened);
+        Assert.Equal([Armoury.Item2], windows.Frames);
     }
 
     [Fact]

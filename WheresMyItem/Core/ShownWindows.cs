@@ -4,34 +4,33 @@ using System.Numerics;
 
 namespace WheresMyItem.Core;
 
-/// <summary>The windows the search goes with that are on screen, the one used last at the end.</summary>
+/// <summary>
+/// The windows the search goes with that are on screen, the one used last at the end. Once all are closed, those that
+/// were there last still count for the box's place, so that it stays where it is.
+/// </summary>
 public sealed class ShownWindows
 {
     private List<(string Name, Frame Frame)> shown = [];
-    private Frame? held;
     private string? focused;
     private bool wasDown;
 
-    public bool Any => shown.Count > 0;
+    public bool Any { get; private set; }
 
     /// <summary>Whether the last <see cref="Update"/> found a window that was not there before.</summary>
     public bool HasOpened { get; private set; }
 
-    /// <summary>
-    /// The window opened, focused or clicked last. While none is on screen, the last one if it is being held, or null.
-    /// </summary>
-    public Frame? Current => Any ? shown[^1].Frame : held;
+    /// <summary>The window opened, focused or clicked last, or null when there has been none yet.</summary>
+    public Frame? Current => shown.Count > 0 ? shown[^1].Frame : null;
 
     public IEnumerable<Frame> Frames => shown.Select(window => window.Frame);
 
     /// <param name="focusedNow">The one of them the game has focused, or null for none.</param>
-    /// <param name="hold">Another window is about to follow, so the place of the last one to close still counts.</param>
-    public void Update(IReadOnlyList<(string Name, Frame Frame)> now, string? focusedNow, bool hold = false)
+    public void Update(IReadOnlyList<(string Name, Frame Frame)> now, string? focusedNow)
     {
-        held = hold ? Current : null;
-        var known = shown.Select(window => window.Name).ToList();
+        var known = Any ? shown.Select(window => window.Name).ToList() : [];
         HasOpened = now.Any(window => !known.Contains(window.Name));
-        shown = [.. now.OrderBy(window => known.IndexOf(window.Name) is var at && at < 0 ? known.Count : at)];
+        Any = now.Count > 0;
+        if (Any) shown = [.. now.OrderBy(window => known.IndexOf(window.Name) is var at && at < 0 ? known.Count : at)];
 
         // Only a change counts, or a window that keeps the focus would hold back one opened or clicked since.
         if (focusedNow != focused && focusedNow is not null) Use(focusedNow);
@@ -44,7 +43,7 @@ public sealed class ShownWindows
     {
         var isPressed = leftDown && !wasDown;
         wasDown = leftDown;
-        if (!isPressed || mouse is not { } point) return;
+        if (!Any || !isPressed || mouse is not { } point) return;
 
         var hit = shown.Where(window => window.Frame.Contains(point)).ToArray();
         if (hit.Length == 1) Use(hit[0].Name);

@@ -29,7 +29,7 @@ public sealed class SearchPlacement
     /// </summary>
     public ScreenPoint? List { get; set; }
 
-    /// <summary>Whether the box sits beside the window used last, while there is one.</summary>
+    /// <summary>Whether the box sits beside the window used last, once there has been one.</summary>
     public bool AttachesToWindows { get; set; }
 
     /// <summary>Where it sits there, or null for wherever there is room.</summary>

@@ -27,7 +27,7 @@ internal readonly record struct SearchLayout(Frame Box, ListRoom List, Frame? Wi
                        placement.List, box, Width * scale, ListGap * scale, ResultList.MinHeight * scale, Screen));
     }
 
-    /// <summary>The same, beside the window used last when the player wants that and one is open.</summary>
+    /// <summary>The same, beside the window used last when the player wants that and there has been one.</summary>
     public static SearchLayout Of(SearchPlacement placement, ShownWindows windows)
     {
         var layout = Of(placement);
