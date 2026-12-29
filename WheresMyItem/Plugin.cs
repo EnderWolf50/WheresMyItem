@@ -44,6 +44,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly SettingsWindow settings;
     private readonly WindowSystem windows = new("WheresMyItem");
     private readonly GameWindows gameWindows;
+    private readonly WindowSettling windowSettling = new();
     private readonly ShownWindows shownWindows = new();
     private readonly WindowHighlighter highlighter;
     private readonly WindowOpener opener;
@@ -127,7 +128,7 @@ public sealed class Plugin : IDalamudPlugin
             var now = TimeSpan.FromMilliseconds(Environment.TickCount64);
             bell.Update(condition[ConditionFlag.OccupiedSummoningBell],
                         busy: gameWindows.IsShown(TalkWindow) || Busy.Any(flag => condition[flag]), now);
-            shownWindows.Update(gameWindows.Shown(bell.IsOn), gameWindows.Focused());
+            shownWindows.Update(windowSettling.Update(gameWindows.Shown(bell.IsOn), now), gameWindows.Focused());
             if (hotkeyCapture.IsOn) CaptureHotkey();
             else if (clientState.IsLoggedIn) HandleInput();
 
@@ -181,7 +182,7 @@ public sealed class Plugin : IDalamudPlugin
         shownWindows.Point(
             keys.LeftButton, ImGui.GetIO().WantCaptureMouse ? null : ImGui.GetMousePos() - ImGui.GetMainViewport().Pos);
         // A retainer talks between the bell's windows, and the search must last until the next one.
-        var canMark = shownWindows.Any || bell.IsOn;
+        var canMark = shownWindows.Any || windowSettling.IsAnyOpening || bell.IsOn;
         var box = window.TakeBoxState();
         var typingElsewhere = Keyboard.IsGameTextInputActive() || ImGui.GetIO().WantTextInput;
         var decision = hotkeys.Update(keys, config.Hotkey, box, typingElsewhere, canOpen: canMark || !config.OnlyWithWindows);
