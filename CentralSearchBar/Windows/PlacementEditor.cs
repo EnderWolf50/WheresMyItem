@@ -41,7 +41,7 @@ internal sealed class PlacementEditor(SearchPlacement placement, Look look, Acti
         var layout = SearchLayout.Of(placement);
         var list = ListFrame(layout);
 
-        var isListHovered = DrawBlock("###CentralSearchBarPlacingList", list, "清單", layout.List.GrowsUp ? "最多到這個高度，從下方開始排" : "最多到這個高度，從上方開始排");
+        var isListHovered = DrawBlock("###CentralSearchBarPlacingList", list, "清單最大範圍");
         var isBoxHovered = DrawBlock("###CentralSearchBarPlacing", layout.Box, "搜尋框");
         if (isBoxHovered || isListHovered || dragged != Dragged.Nothing) ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeAll);
         Drag(layout.Box, isBoxHovered, list, isListHovered);
@@ -54,7 +54,7 @@ internal sealed class PlacementEditor(SearchPlacement placement, Look look, Acti
     private static Frame ListFrame(SearchLayout layout) =>
         layout.List.Fit(new(SearchLayout.Width * Scale, layout.List.MaxHeight));
 
-    private bool DrawBlock(string id, Frame frame, string label, string? note = null)
+    private bool DrawBlock(string id, Frame frame, string label)
     {
         var isHovered = false;
         if (PanelWindow.Begin(id, frame, ImGuiWindowFlags.NoFocusOnAppearing))
@@ -62,13 +62,7 @@ internal sealed class PlacementEditor(SearchPlacement placement, Look look, Acti
             isHovered = PanelWindow.IsHovered;
             var min = ImGui.GetWindowPos();
             look.DrawBlock(min, min + frame.Size);
-            var middle = min + frame.Size / 2;
-            Look.Text(label, middle - ImGui.CalcTextSize(label) / 2, ImGui.GetFontSize(), Look.White);
-            if (note is not null)
-            {
-                var noteWidth = ImGui.CalcTextSize(note).X * Look.SmallTextShare;
-                Look.Text(note, middle + new Vector2(-noteWidth / 2, ImGui.GetFontSize()), Look.SmallText, Look.Place);
-            }
+            Look.Text(label, min + (frame.Size - ImGui.CalcTextSize(label)) / 2, ImGui.GetFontSize(), Look.White);
         }
 
         ImGui.End();
