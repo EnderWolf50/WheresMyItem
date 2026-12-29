@@ -47,7 +47,7 @@ dotnet build WheresMyItem/WheresMyItem.csproj -c Release "-p:DalamudLibPath=${DA
 dotnet test WheresMyItem.Tests/WheresMyItem.Tests.csproj
 ```
 
-Last verified 2026-12-29: the build gives no warnings, all 402 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.9.0.0. The published version is 0.8.1.1 (0.8.1.0 with the home repository's patch number added); 0.9.0.0 waits for its in-game check.
+Last verified 2026-12-29: the build gives no warnings, all 402 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.9.0.0. Published as 0.9.0.1, the home repository's patch number added.
 
 ## Runtime verification
 
@@ -55,7 +55,7 @@ Confirmed in game: 0.1.0.0 loaded as a dev plugin on 2026-12-29 and read its ite
 
 Checked outside the game on 2026-12-29: `WheresMyItem/Core/` and `WheresMyItem/Windows/` were run against the `cimgui.dll` the Taiwan Dalamud ships, with made-up items, the client's own textures and a copy of the input handling in `Plugin.cs`, at scale 1 and 2. The box takes the cursor on opening, typed text arrives, Escape, Enter, clicks elsewhere and dragging behave as the README says, and the list wraps, scrolls and draws as designed. The configuration survives a round trip through Dalamud's serializer settings.
 
-On 0.8.0.0 the user's screenshot of the general shop shows the right row left bright, and the user found the rest of it mostly right. On 0.8.1.0 the user confirmed that the names fade too.
+On 0.8.0.0 the user's screenshot of the general shop shows the right row left bright, and the user found the rest of it mostly right. On 0.8.1.0 the user confirmed that the names fade too, and on 0.9.0.0 that the search opens by itself as set.
 
 The shop dimming of 0.8.1.0 ran outside the game on made-up nodes only: matches, cut-off names, headings, hidden text, a reused row and the return of the colours.
 
@@ -63,7 +63,6 @@ Reviewed on 2026-12-29 by three independent agents before publishing; 0.7.7.0 fi
 
 Pending:
 
-- The search opens by itself with a shop or another window, when that is set, without taking the keyboard, and not again after it was closed while the window stays.
 - Each shop window dims the right rows, also after scrolling and changing category, gets its colours back, and takes the attached box.
 - The plugin unloads and survives a logout, and every window has its own colours afterwards.
 - Dimmed slots and dimmed tabs are the right ones in each layout: normal, large and expanded bags, armoury, saddlebag (both tabs, also when opened from the summoning bell as `InventoryBuddy2`), and both retainer layouts.
