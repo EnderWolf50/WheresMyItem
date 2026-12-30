@@ -47,6 +47,32 @@ internal static unsafe class SortedContainers
         return ItemIn(sorter->InventoryType + entry->Page, entry->Slot);
     }
 
+    /// <summary>
+    /// The item at a display index of a storage. The company chest has no sorter: the client shows each page in its
+    /// container's own order.
+    /// </summary>
+    public static InventoryItem* ItemAt(StorageKind storage, ItemOrderModuleSorter* sorter, int displayIndex)
+    {
+        const int pageSize = StorageContainers.CompanyChestPageSize;
+        return storage == StorageKind.CompanyChest
+                   ? ItemIn(InventoryType.FreeCompanyPage1 + (uint)(displayIndex / pageSize), displayIndex % pageSize)
+                   : ItemAt(sorter, displayIndex);
+    }
+
+    /// <summary>
+    /// Whether the client knows what these slots hold. It gets a page of the company chest only once that is opened,
+    /// so one without any item may just not be there yet.
+    /// </summary>
+    public static bool IsKnown(SlotRange range)
+    {
+        if (range.Storage != StorageKind.CompanyChest) return true;
+
+        for (var i = 0; i < range.Count; i++)
+            if (ItemAt(range.Storage, null, range.First + i) != null) return true;
+
+        return false;
+    }
+
     /// <summary>The worn item in a slot, or null when it is empty. The client shows these in the container's own order.</summary>
     public static InventoryItem* WornItemAt(int slot) => ItemIn(InventoryType.EquippedItems, slot);
 

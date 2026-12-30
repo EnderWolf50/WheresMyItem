@@ -15,8 +15,8 @@ public readonly record struct SlotRange(StorageKind Storage, int First, int Coun
 
 public readonly record struct GridView(string Addon, SlotRange Slots);
 
-/// <param name="NodeIndex">The tab's index in the window's <c>UldManager.NodeList</c>.</param>
-public readonly record struct TabNode(int NodeIndex, SlotRange Slots);
+/// <param name="NodeIndex">The tab's index in the window's <c>UldManager.NodeList</c>, or its node id.</param>
+public readonly record struct TabNode(int NodeIndex, SlotRange Slots, bool IsNodeId = false);
 
 /// <param name="NodeId">The slot's node id in the window, which is not its index in the node list.</param>
 /// <param name="Slot">The slot in the worn gear, which the client shows unsorted.</param>
@@ -63,6 +63,11 @@ public sealed record WindowLayout(string Addon, GridView[][] GridsByTab, TabNode
     [
         "Shop", "ShopExchangeCurrency", "ShopExchangeItem", "InclusionShop", "GrandCompanyExchange", "FreeCompanyCreditShop", "FreeShop",
     ];
+
+    /// <summary>The company chest. Its slots are the nodes from this id on, row by row.</summary>
+    public const string CompanyChest = "FreeCompanyChest";
+
+    public const uint CompanyChestFirstSlotNodeId = 23;
 
     public static IReadOnlyList<WindowLayout> All { get; } =
     [
@@ -116,6 +121,7 @@ public sealed record WindowLayout(string Addon, GridView[][] GridsByTab, TabNode
             [new(67, Retainer(0, 70)), new(66, Retainer(70, 70)), new(65, Retainer(140, 35))]),
 
         Armoury(),
+        CompanyChestWindow(),
 
         // 53 and 54 are swapped on purpose: the hands' node sits above the legs' one. Slot 5 was the belt.
         new("Character", [], [])
@@ -137,6 +143,16 @@ public sealed record WindowLayout(string Addon, GridView[][] GridsByTab, TabNode
         var regular = new SlotRange(StorageKind.Saddlebag, 0, 70);
         var premium = new SlotRange(StorageKind.PremiumSaddlebag, 0, 70);
         return new(addon, [[new(addon, regular)], [new(addon, premium)]], [new(81, regular), new(80, premium)]);
+    }
+
+    private static WindowLayout CompanyChestWindow()
+    {
+        const int pageSize = StorageContainers.CompanyChestPageSize, firstTabNodeId = 10;
+        SlotRange[] pages =
+            [.. Enumerable.Range(0, 5).Select(page => new SlotRange(StorageKind.CompanyChest, page * pageSize, pageSize))];
+        return new(CompanyChest,
+                   [.. pages.Select(page => new[] { new GridView(CompanyChest, page) })],
+                   [.. pages.Select((page, tab) => new TabNode(firstTabNodeId + tab, page, IsNodeId: true))]);
     }
 
     private static WindowLayout Armoury()

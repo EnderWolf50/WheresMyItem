@@ -37,6 +37,7 @@ There is no base to differ from. What the source files do not explain:
 - `WheresMyItem/Core/Placement.cs`, `WheresMyItem/Windows/PlacementEditor.cs`: the player places the box and the list as two blocks, with a toolbar that keeps clear of both. The list's block is all the room a long list takes, 40% of the screen's height. A place is a fraction of the screen, stored in the configuration when a drag ends; a configuration of 0.1.0.0 has none and gets the default.
 - `WheresMyItem/Core/ItemNames.cs`, `WheresMyItem/Game/WindowHighlighter.cs`, the shop windows (`WindowLayout.Shops`): a row is recognised by the item name it shows, not by the window's `AtkValues`, whose offsets moved between game 7.3 and 7.5 (ICE's `ICE/Utilities/ShopExchangeItem.cs` carries both). A name cut off with `…` stands for every item that starts that way. A row without a known name, such as a category heading, is never dimmed. In the Taiwan client's `ui/uld/` files the lists are node 16 and 17 of `Shop`, 20 of `ShopExchangeCurrency` and `ShopExchangeItem`, 19 of `InclusionShop`, 57 of `GrandCompanyExchange` and 7 of `FreeShop`; the code finds them by component kind instead. There is no `FreeCompanyCreditShop.uld`, so that window's name rests on ECommons and AutoRetainer alone. `electr0sheep/ItemVendorLocation` (`HighlightMenus.cs`) is the source for names being cut off in lists. The log gets one line per shop window with how many rows named an item. Category tabs and drop-downs are not marked. Rows are faded by opacity (`NodeTint.Fade`): with the tint used elsewhere, 0.8.0.0 left the item names at full brightness in game, presumably because their text carries its own colours.
 - `WheresMyItem/Core/AutoOpen.cs`: the search opens by itself once a window has settled (`WindowSettling.JustSettled`), not when it appears, so that an attached box does not flash at its old place. It never takes the keyboard, hence `NoFocusOnAppearing` on every panel. Both settings are off by default. Since 0.9.0.0 `OnlyWithWindows` and `AttachesToWindows` are on by default; a saved configuration keeps its own values.
+- `WheresMyItem/Core/WindowLayout.cs`, window `FreeCompanyChest`: slots are node ids 23 to 72, five in a row, and the pages' tabs 10 to 14, with 15 for the crystals, in the Taiwan client's `ui/uld/FreeCompanyChest.uld`; InventoryTools (`CriticalCommonLib/Services/Ui/AtkFreeCompanyChest.cs`) and SimpleTweaks (`RenameFreeCompanyChestTabs.cs`) use the same ids. A page shows its container (20000 to 20004) unsorted, since `ItemOrderModule` has no sorter for it and InventoryTools maps its slots the same way. The open page is the selected radio button, not InventoryTools' field at offset 1240, which was not checked against this client. A page without any item is never dimmed: InventoryTools waits for the server's data before it reads one, so an unopened page looks empty.
 
 Taiwan client terms, read from the `Addon` sheet of the installed client (`ffxivgame.ver` 2026.11.05.0000.0000, language `TraditionalChinese`): 鞍囊1 (row 884), 鞍囊2 (row 885), 公會儲物櫃, 倉庫, 庭具, 傢俱, 出售中, 裝備中, 收藏櫃, 投影台, 靈魂水晶.
 
@@ -47,7 +48,7 @@ dotnet build WheresMyItem/WheresMyItem.csproj -c Release "-p:DalamudLibPath=${DA
 dotnet test WheresMyItem.Tests/WheresMyItem.Tests.csproj
 ```
 
-Last verified 2026-12-29: the build gives no warnings, all 402 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.9.1.0. Published as 0.9.1.1, the home repository's patch number added.
+Last verified 2026-12-30: the build gives no warnings, all 410 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.10.0.0. The published version is 0.9.1.1 (0.9.1.0 with the home repository's patch number added); 0.10.0.0 waits for its in-game check.
 
 ## Runtime verification
 
@@ -59,10 +60,13 @@ On 0.8.0.0 the user's screenshot of the general shop shows the right row left br
 
 The shop dimming of 0.8.1.0 ran outside the game on made-up nodes only: matches, cut-off names, headings, hidden text, a reused row and the return of the colours.
 
+The company chest of 0.10.0.0 ran outside the game on made-up nodes and containers only: each page, the tabs, an unread page, the crystals and the return of the colours.
+
 Reviewed on 2026-12-29 by three independent agents before publishing; 0.7.7.0 fixes what they reproduced. Left as they are: clicking places of three windows within a moment can send the first window's toggling command twice, an inventory slot that links to another one (`InventoryItem.IsSymbolic`) is read by its own `ItemId`, since none is known to occur in the containers searched, and a retainer recorded as holding nothing at all is not dimmed, since Allagan Tools' rows do not tell him from one never opened.
 
 Pending:
 
+- The company chest dims the right slots on each page and the right tabs, also after moving an item, and gets its colours back.
 - Each shop window dims the right rows, also after scrolling and changing category, gets its colours back, and takes the attached box.
 - The plugin unloads and survives a logout, and every window has its own colours afterwards.
 - Dimmed slots and dimmed tabs are the right ones in each layout: normal, large and expanded bags, armoury, saddlebag (both tabs, also when opened from the summoning bell as `InventoryBuddy2`), and both retainer layouts.

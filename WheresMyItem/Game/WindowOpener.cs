@@ -63,8 +63,7 @@ internal sealed unsafe class WindowOpener(PendingOpen pending, GameWindows windo
                 if (button != null) Click(addon, (AtkResNode*)button->OwnerNode);
                 break;
             default:
-                var index = window.Tabs[tab].NodeIndex;
-                if (index < addon->UldManager.NodeListCount) Click(addon, addon->UldManager.NodeList[index]);
+                Click(addon, GameWindows.TabNodeOf(addon, window.Tabs[tab]));
                 break;
         }
     }

@@ -26,6 +26,8 @@ public class WindowLayoutTests
     [InlineData("ArmouryBoard", 0, "ArmouryBoard", 49, StorageKind.ArmouryMainHand, 49)]
     [InlineData("ArmouryBoard", 6, "ArmouryBoard", 0, StorageKind.ArmouryOffHand, 0)]
     [InlineData("ArmouryBoard", 11, "ArmouryBoard", 0, StorageKind.ArmourySoulCrystal, 0)]
+    [InlineData("FreeCompanyChest", 0, "FreeCompanyChest", 49, StorageKind.CompanyChest, 49)]
+    [InlineData("FreeCompanyChest", 4, "FreeCompanyChest", 0, StorageKind.CompanyChest, 200)]
     public void MapsASlotOfTheActiveTabToItsDisplayIndex(
         string window, int tab, string grid, int slot, StorageKind storage, int displayIndex)
     {
@@ -41,6 +43,7 @@ public class WindowLayoutTests
     [InlineData("InventoryExpansion", 1, "InventoryGrid0E")]
     [InlineData("InventoryRetainer", 5, "RetainerGrid")]
     [InlineData("Inventory", -1, "InventoryGrid")]
+    [InlineData("FreeCompanyChest", -1, "FreeCompanyChest")] // crystals
     [InlineData("InventoryRetainerLarge", 0, "RetainerGrid2")] // belongs to another tab
     public void TabsWithoutTheGridShowNothingInIt(string window, int tab, string grid) =>
         Assert.Null(Window(window).ShownBy(grid, tab));
@@ -64,6 +67,8 @@ public class WindowLayoutTests
     [InlineData("ArmouryBoard", 119, StorageKind.ArmouryHead, 0, 50)]
     [InlineData("ArmouryBoard", 114, StorageKind.ArmouryOffHand, 0, 50)]
     [InlineData("ArmouryBoard", 109, StorageKind.ArmourySoulCrystal, 0, 50)]
+    [InlineData("FreeCompanyChest", 10, StorageKind.CompanyChest, 0, 50)]
+    [InlineData("FreeCompanyChest", 14, StorageKind.CompanyChest, 200, 50)]
     public void EachTabNodeCoversItsOwnSlots(string window, int node, StorageKind storage, int first, int count) =>
         Assert.Equal(new SlotRange(storage, first, count), Window(window).Tabs.Single(tab => tab.NodeIndex == node).Slots);
 

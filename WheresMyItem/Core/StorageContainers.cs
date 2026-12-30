@@ -5,6 +5,8 @@ namespace WheresMyItem.Core;
 
 public static class StorageContainers
 {
+    public const int CompanyChestPageSize = 50;
+
     private const int PageSize = 35;
 
     private static readonly Dictionary<uint, StorageLocation> Locations = new()
@@ -73,12 +75,14 @@ public static class StorageContainers
     /// <summary>The location of a slot counted in the order the client displays the storage.</summary>
     public static StorageLocation AtDisplayIndex(StorageKind storage, int displayIndex, ulong ownerId)
     {
-        var isPaged = storage is StorageKind.Bag or StorageKind.Saddlebag or StorageKind.PremiumSaddlebag;
-        return OwnedBy(new(storage, isPaged ? displayIndex / PageSize + 1 : null), ownerId);
+        var isPaged = storage is StorageKind.Bag or StorageKind.Saddlebag or StorageKind.PremiumSaddlebag or StorageKind.CompanyChest;
+        return OwnedBy(new(storage, isPaged ? displayIndex / PageSizeOf(storage) + 1 : null), ownerId);
     }
 
     /// <summary>The inverse of <see cref="AtDisplayIndex"/>: where the location's first slot is displayed.</summary>
-    public static int FirstDisplayIndex(StorageLocation location) => ((location.Page ?? 1) - 1) * PageSize;
+    public static int FirstDisplayIndex(StorageLocation location) => ((location.Page ?? 1) - 1) * PageSizeOf(location.Kind);
+
+    private static int PageSizeOf(StorageKind storage) => storage == StorageKind.CompanyChest ? CompanyChestPageSize : PageSize;
 
     private static StorageLocation OwnedBy(StorageLocation location, ulong ownerId) =>
         location.IsRetainer ? location with { OwnerId = ownerId } : location;

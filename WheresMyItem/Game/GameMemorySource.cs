@@ -5,7 +5,7 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace WheresMyItem.Game;
 
-/// <summary>What the client itself has loaded: bags, armoury, saddlebags, worn gear, crystals and the summoned retainer.</summary>
+/// <summary>What the client itself has loaded: bags, armoury, saddlebags, worn gear, crystals, the summoned retainer and the company chest's opened pages.</summary>
 internal static unsafe class GameMemorySource
 {
     private static readonly StorageKind[] SortedStorages =
@@ -18,6 +18,8 @@ internal static unsafe class GameMemorySource
     [
         InventoryType.EquippedItems, InventoryType.Crystals,
         InventoryType.RetainerEquippedItems, InventoryType.RetainerCrystals, InventoryType.RetainerMarket,
+        InventoryType.FreeCompanyPage1, InventoryType.FreeCompanyPage2, InventoryType.FreeCompanyPage3,
+        InventoryType.FreeCompanyPage4, InventoryType.FreeCompanyPage5, InventoryType.FreeCompanyCrystals,
     ];
 
     public static IReadOnlyList<StoredItem> Read()

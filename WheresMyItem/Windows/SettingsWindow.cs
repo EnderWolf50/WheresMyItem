@@ -74,7 +74,7 @@ internal sealed class SettingsWindow : Window
 
         if (ImGui.Checkbox("開啟商店時自動開啟", ref config.OpensWithShops)) save();
         if (ImGui.Checkbox("開啟介面時自動開啟", ref config.OpensWithStorages)) save();
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("背包、兵裝庫、鞍囊、僱員與角色");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("背包、兵裝庫、鞍囊、僱員、角色與公會儲物櫃");
     }
 
     private static bool DrawRow(string label, string button)

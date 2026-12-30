@@ -65,8 +65,30 @@ internal sealed unsafe class GameWindows(IGameGui gameGui)
         "InventoryRetainerLarge" => ((AddonInventoryRetainerLarge*)addon)->TabIndex,
         "ArmouryBoard" => ((AddonArmouryBoard*)addon)->TabIndex,
         "Character" => ((AddonCharacter*)addon)->TabIndex,
+        WindowLayout.CompanyChest => SelectedTabOf(addon),
         _ => throw new ArgumentOutOfRangeException(nameof(window), window, "No TabIndex is known for this window."),
     };
+
+    /// <summary>The tab's button, or null when the window does not have it.</summary>
+    public static AtkResNode* TabNodeOf(AtkUnitBase* addon, TabNode tab)
+    {
+        if (tab.IsNodeId) return addon->GetNodeById((uint)tab.NodeIndex);
+
+        return tab.NodeIndex < addon->UldManager.NodeListCount ? addon->UldManager.NodeList[tab.NodeIndex] : null;
+    }
+
+    /// <summary>The page the company chest shows, or -1 for the crystals or none.</summary>
+    private static int SelectedTabOf(AtkUnitBase* addon)
+    {
+        var tabs = WindowLayout.All.Single(window => window.Addon == WindowLayout.CompanyChest).Tabs;
+        for (var i = 0; i < tabs.Length; i++)
+        {
+            var button = (AtkComponentRadioButton*)addon->GetComponentByNodeId((uint)tabs[i].NodeIndex);
+            if (button != null && button->IsSelected) return i;
+        }
+
+        return -1;
+    }
 
     private Frame FrameOf(string name)
     {

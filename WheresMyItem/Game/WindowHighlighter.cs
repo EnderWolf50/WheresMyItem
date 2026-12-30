@@ -79,6 +79,7 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows, ItemNames na
             if (grid == null) continue;
 
             var range = matches is null ? null : window.ShownBy(gridName, tabIndex);
+            if (range is { } known && !SortedContainers.IsKnown(known)) range = null;
             var sorter = range is { } shown ? SortedContainers.SorterOf(shown.Storage) : null;
 
             var slots = SlotsOf(gridName, grid);
@@ -90,7 +91,7 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows, ItemNames na
                 var node = (AtkResNode*)slot->OwnerNode;
                 var dim = range?.DisplayIndex(i) is { } displayIndex
                           && node->IsVisible()
-                          && !IsMatch(SortedContainers.ItemAt(sorter, displayIndex), matches!);
+                          && !IsMatch(SortedContainers.ItemAt(range.Value.Storage, sorter, displayIndex), matches!);
                 tint.Set(node, dim ? Dimmed : null);
             }
         }
@@ -113,12 +114,11 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows, ItemNames na
     {
         foreach (var tab in window.Tabs)
         {
-            if (tab.NodeIndex >= addon->UldManager.NodeListCount) continue;
-
-            var node = addon->UldManager.NodeList[tab.NodeIndex];
+            var node = GameWindows.TabNodeOf(addon, tab);
             if (node == null) continue;
 
-            tint.Set(node, matches is not null && !HoldsAny(tab.Slots, matches) ? DimmedTab : null);
+            var dim = matches is not null && SortedContainers.IsKnown(tab.Slots) && !HoldsAny(tab.Slots, matches);
+            tint.Set(node, dim ? DimmedTab : null);
         }
     }
 
@@ -229,7 +229,7 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows, ItemNames na
     {
         var sorter = SortedContainers.SorterOf(range.Storage);
         for (var i = 0; i < range.Count; i++)
-            if (IsMatch(SortedContainers.ItemAt(sorter, range.First + i), matches)) return true;
+            if (IsMatch(SortedContainers.ItemAt(range.Storage, sorter, range.First + i), matches)) return true;
 
         return false;
     }
@@ -241,6 +241,16 @@ internal sealed unsafe class WindowHighlighter(GameWindows windows, ItemNames na
     {
         "InventoryBuddy" or "InventoryBuddy2" => ((AddonInventoryBuddy*)addon)->Slots,
         "ArmouryBoard" => ((AddonArmouryBoard*)addon)->Slots,
+        WindowLayout.CompanyChest => CompanyChestSlots(addon),
         _ => ((AddonInventoryGrid*)addon)->Slots,
     };
+
+    private static Span<Pointer<AtkComponentDragDrop>> CompanyChestSlots(AtkUnitBase* addon)
+    {
+        var slots = new Pointer<AtkComponentDragDrop>[StorageContainers.CompanyChestPageSize];
+        for (var i = 0; i < slots.Length; i++)
+            slots[i] = (AtkComponentDragDrop*)addon->GetComponentByNodeId(WindowLayout.CompanyChestFirstSlotNodeId + (uint)i);
+
+        return slots;
+    }
 }

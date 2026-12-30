@@ -68,8 +68,10 @@ public class StorageContainersTests
     [InlineData(StorageKind.Bag, 35, 2)]
     [InlineData(StorageKind.Bag, 139, 4)]
     [InlineData(StorageKind.PremiumSaddlebag, 69, 2)]
+    [InlineData(StorageKind.CompanyChest, 49, 1)]
+    [InlineData(StorageKind.CompanyChest, 200, 5)]
     [InlineData(StorageKind.ArmouryRings, 49, null)]
-    public void DisplayedSlotsBelongToPagesOf35(StorageKind storage, int displayIndex, int? page) =>
+    public void DisplayedSlotsBelongToTheirStoragesPages(StorageKind storage, int displayIndex, int? page) =>
         Assert.Equal(new StorageLocation(storage, page), StorageContainers.AtDisplayIndex(storage, displayIndex, Owner));
 
     [Fact]
