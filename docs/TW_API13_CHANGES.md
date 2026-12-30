@@ -48,7 +48,7 @@ dotnet build WheresMyItem/WheresMyItem.csproj -c Release "-p:DalamudLibPath=${DA
 dotnet test WheresMyItem.Tests/WheresMyItem.Tests.csproj
 ```
 
-Last verified 2026-12-30: the build gives no warnings, all 410 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.10.0.0. The published version is 0.9.1.1 (0.9.1.0 with the home repository's patch number added); 0.10.0.0 waits for its in-game check.
+Last verified 2026-12-30: the build gives no warnings, all 410 tests pass, and `WheresMyItem/bin/Release/WheresMyItem/latest.zip` holds `DalamudApiLevel` 13 and `AssemblyVersion` 0.10.0.0. Published as 0.10.0.1, the home repository's patch number added, on the user's word; no in-game result was reported for the company chest.
 
 ## Runtime verification
 
